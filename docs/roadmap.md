@@ -1,0 +1,108 @@
+# Project Roadmap
+
+## Phase 0 — Project Foundation
+
+- [x] Define project scope
+- [x] Create initial repository structure
+- [x] Add system architecture diagram
+- [ ] Document architectural goals
+- [ ] Define coding and commit conventions
+- [ ] Configure environment-variable template
+- [ ] Add initial CI checks
+
+## Phase 1 - Local Infrastructure
+
+- [ ] Create Docker Compose environment
+- [ ] Start Kafka and supporting services
+- [ ] Start MinIO
+- [ ] Configure networking and persistent volumes
+- [ ] Add service health checks
+- [ ] Document local startup and shutdown commands
+
+## Phase 2 — Historical Data Ingestion
+
+- [ ] Connect to the Alpaca historical REST API
+- [ ] Implement configuration and secret loading
+- [ ] Fetch historical market data
+- [ ] Add retries and rate-limit handling
+- [ ] Validate source responses
+- [ ] Store sample historical data
+- [ ] Add unit and integration tests
+
+## Phase 3 — Real-Time Ingestion
+
+- [ ] Connect to the Alpaca WebSocket API
+- [ ] Define the canonical market-event schema
+- [ ] Publish raw events to Kafka
+- [ ] Add structured logging
+- [ ] Add producer metrics
+- [ ] Implement reconnection handling
+- [ ] Test event delivery
+
+## Phase 4 — Flink Stream Processing
+
+- [ ] Consume Kafka raw topics
+- [ ] Validate event schemas
+- [ ] Deduplicate events
+- [ ] Assign event-time timestamps
+- [ ] Configure watermarks
+- [ ] Implement processing windows
+- [ ] Handle late events
+- [ ] Route invalid events to a dead-letter topic
+- [ ] Add Flink tests and metrics
+
+## Phase 5 — Iceberg Lakehouse
+
+- [ ] Configure the Iceberg catalog
+- [ ] Connect Iceberg to MinIO
+- [ ] Create Bronze tables
+- [ ] Create Silver tables
+- [ ] Define partitioning strategy
+- [ ] Validate schema evolution
+- [ ] Test time-travel queries
+
+## Phase 6 — Transformations and Querying
+
+- [ ] Connect Trino to Iceberg
+- [ ] Initialize the dbt project
+- [ ] Build Gold-layer models
+- [ ] Add dbt tests
+- [ ] Add source freshness checks
+- [ ] Document analytical models
+
+## Phase 7 — Spark Maintenance and Backfills
+
+- [ ] Implement historical backfill jobs
+- [ ] Implement small-file compaction
+- [ ] Add Iceberg maintenance tasks
+- [ ] Add data-reconciliation checks
+- [ ] Document rerun and recovery procedures
+
+## Phase 8 — Airflow Orchestration
+
+- [ ] Create historical-ingestion DAG
+- [ ] Create backfill DAG
+- [ ] Create maintenance DAG
+- [ ] Add retries and alerting
+- [ ] Add pipeline-level tests
+
+## Phase 9 — Monitoring and Dashboards
+
+- [ ] Export application metrics
+- [ ] Configure Prometheus
+- [ ] Build Grafana operational dashboards
+- [ ] Track Kafka consumer lag
+- [ ] Track processing latency
+- [ ] Track failed and late events
+- [ ] Build analytical dashboard
+- [ ] Add data-freshness indicators
+
+## Phase 10 — Production Readiness
+
+- [ ] Add end-to-end tests
+- [ ] Add CI/CD workflows
+- [ ] Add performance testing
+- [ ] Add failure-recovery testing
+- [ ] Improve secret management
+- [ ] Add deployment documentation
+- [ ] Record project demonstration
