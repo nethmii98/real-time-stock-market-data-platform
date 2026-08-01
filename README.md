@@ -6,24 +6,31 @@ storing, transforming, querying and visualizing stock market data.
 The project uses Alpaca market data, Kafka, Apache Flink, Apache Iceberg,
 MinIO, dbt, Spark, Trino, Airflow, Prometheus, Grafana and BI tools.
 
-> Project status: Initial planning and architecture phase.
+> Project status: Phase 1 completed - real-time market data producer and local Kafka infrastructure are operational.
 
 ## Project Overview
 
-This project demonstrates an end-to-end market data platform supporting:
+This project aims to build a production-style stock market data platform.
 
-- historical data ingestion through the Alpaca REST API
-- real-time ingestion through the Alpaca WebSocket API
-- event streaming with Apache Kafka
-- stateful stream processing with Apache Flink
-- lakehouse storage using Apache Iceberg and MinIO
-- Bronze, Silver and Gold data layers
-- SQL transformations with dbt
-- maintenance and backfills with Apache Spark
-- interactive querying with Trino
-- dashboards using Apache Superset or Power BI
-- workflow orchestration with Apache Airflow
-- monitoring with Prometheus and Grafana
+### Currently implemented
+
+- Real-time market data ingestion from Alpaca
+- Kafka event streaming
+- Docker-based Kafka infrastructure
+- Environment configuration with Pydantic Settings
+- Local development workflow using Make
+
+### Planned
+
+- Apache Flink stream processing
+- Apache Iceberg lakehouse
+- MinIO object storage
+- Apache Spark
+- dbt
+- Trino
+- Airflow
+- Prometheus & Grafana
+- BI dashboards
 
 ## Architecture
 
@@ -36,8 +43,12 @@ Detailed documentation is available in
 
 | Component | Status |
 |---|---|
-| Project architecture | In progress |
-| Local infrastructure | Planned |
+| Project architecture | Completed |
+| Local infrastructure | Completed |
+| Kafka | Completed |
+| Alpaca Producer | Completed |
+| Environment Configuration | Completed |
+| Producer Testing | Completed |
 | Historical ingestion | Planned |
 | Real-time ingestion | Planned |
 | Kafka streaming | Planned |
