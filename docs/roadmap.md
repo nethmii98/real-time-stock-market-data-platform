@@ -5,15 +5,15 @@
 - [x] Define project scope
 - [x] Create initial repository structure
 - [x] Add system architecture diagram
-- [ ] Document architectural goals
-- [ ] Define coding and commit conventions
-- [ ] Configure environment-variable template
+- [x] Document architectural goals
+- [x] Define coding and commit conventions
+- [x] Configure environment-variable template
 - [ ] Add initial CI checks
 
 ## Phase 1 - Local Infrastructure
 
-- [ ] Create Docker Compose environment
-- [ ] Start Kafka and supporting services
+- [x] Create Docker Compose environment
+- [x] Start Kafka and supporting services
 - [ ] Start MinIO
 - [ ] Configure networking and persistent volumes
 - [ ] Add service health checks

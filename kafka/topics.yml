@@ -1,0 +1,15 @@
+topics:
+  - name: market.stock.trades.v1
+    description: Normalized real-time stock trade events from Alpaca
+    partitions: 3
+    replication_factor:
+      local: 1
+      production: 3
+    message_key: symbol
+    retention_ms: 604800000
+    value_format: json
+    schema_version: 1
+    producer:
+      - python-alpaca-ingestion
+    planned_consumers:
+      - flink-trade-processor

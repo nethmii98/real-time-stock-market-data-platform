@@ -10,6 +10,8 @@ __pycache__/
 .pytest_cache/
 .coverage
 htmlcov/
+.ruff_cache/
+
 
 # Virtual Environments
 .venv/
@@ -20,7 +22,8 @@ env/
 # Environment Variables
 # ==========================
 .env
-.env.*
+.env.local
+*.env.local
 
 # ==========================
 # IDE
@@ -55,4 +58,9 @@ build/
 # Temporary
 # ==========================
 *.tmp
-*.swp
+*.swp   
+
+# ==========================
+# Local Kafka data
+# ==========================
+kafka-data/
