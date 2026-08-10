@@ -2,6 +2,7 @@ alpaca-py
 confluent-kafka
 pydantic
 pydantic-settings
+prometheus-client==0.22.1
 python-dotenv
 pytest
 pytest-cov

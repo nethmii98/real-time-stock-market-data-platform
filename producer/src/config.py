@@ -1,8 +1,8 @@
 from functools import lru_cache
-from typing import Literal, Annotated
+from typing import Annotated, Literal
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict, NoDecode
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -41,6 +41,7 @@ class Settings(BaseSettings):
         default="INFO",
         alias="LOG_LEVEL",
     )
+    metrics_port: int = Field(default=8000, alias="PRODUCER_METRICS_PORT", ge=1, le=65535)
 
     @field_validator("stock_symbols", mode="before")
     @classmethod

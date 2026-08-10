@@ -220,6 +220,11 @@ failure.
 
 ## 12. Observability
 
+Prometheus collects Kafka lag, Flink throughput and checkpoints, producer,
+Airflow, Trino, and Silver freshness metrics. Grafana visualizes platform health
+from a provisioned dashboard. Initial rules alert on scrape failures, excessive
+lag, checkpoint failures, and stale data.
+
 ## 13. Security and Secret Management
 
 ## 14. Current Limitations
@@ -237,6 +242,7 @@ failure.
 - Local Flink uses one JobManager and one TaskManager, not HA control plane.
 - Late events beyond the watermark are not yet emitted to a dedicated topic.
 - Local Kafka has replication factor one.
+- Alerts have no external notification routing in the local environment.
 
 ## 15. Future Architecture Decisions
 
