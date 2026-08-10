@@ -1,7 +1,7 @@
 # Apache Flink stream processing
 
-This Java/Flink 2.2.1 job consumes normalized Alpaca trades and provides the
-validated Kafka vertical slice used before the lakehouse milestone.
+This Java/Flink 2.0.1 project contains the validated Kafka processing job and a
+checkpointed writer that persists validated trades to Iceberg on MinIO.
 
 ## Topology
 
@@ -14,6 +14,9 @@ Outputs are `market.stock.trades.validated.v1`,
 metric keys are the normalized symbol. Invalid keys use a safely parsed symbol
 or `unknown`.
 
+The lakehouse topology is
+`market.stock.trades.validated.v1 → IcebergLakehouseJob → REST catalog → bronze.stock_trades + silver.stock_trades → MinIO`.
+
 ## Develop and run
 
 From the repository root:
@@ -23,13 +26,16 @@ make flink-test
 make flink-build
 make up
 make flink-submit
+make iceberg-submit
 make flink-jobs
 make flink-logs
 ```
 
 Kafka UI is at <http://localhost:8080>; Flink UI is at
-<http://localhost:8081>. Run `make flink-integration-test` for the reproducible
-Kafka-to-Flink-to-Kafka check.
+<http://localhost:8081>; MinIO Console is at <http://localhost:9001>. Run
+`make flink-integration-test` for Kafka-to-Flink-to-Kafka and
+`make iceberg-integration-test` for Kafka-to-Iceberg persistence, snapshots,
+and time-travel reads.
 
 ## Configuration
 
@@ -41,9 +47,21 @@ deduplication TTL, checkpoint storage, and restart variables documented in
 `.env.example`. Docker clients use `kafka:29092`; host clients use
 `localhost:9092`.
 
+The Iceberg job additionally uses `ICEBERG_INPUT_TOPIC`,
+`ICEBERG_CONSUMER_GROUP`, `ICEBERG_CATALOG_NAME`, `ICEBERG_CATALOG_URI`,
+`ICEBERG_WAREHOUSE`, `ICEBERG_S3_ENDPOINT`, `ICEBERG_S3_REGION`, MinIO
+credentials, and `ICEBERG_CHECKPOINT_INTERVAL_MS`. Docker services use
+`http://iceberg-rest:8181` and `http://minio:9000`; these are not localhost
+addresses because the clients run inside the Compose network.
+
 Exactly-once sinks use unique transactional-id prefixes and commit on
 checkpoints. Their ten-minute transaction timeout stays below Kafka's local
 broker maximum. Checkpoints run every 10 seconds by default with a 60-second
 timeout, five-second minimum pause, one concurrent checkpoint, and persistent
 Docker-volume-backed filesystem storage. See
 `docs/testing/flink-failure-recovery.md` for the recovery exercise.
+
+Iceberg sinks commit Bronze and Silver snapshots only after completed
+checkpoints. Important source and sink operators have stable UIDs/prefixes.
+Table definitions, partitioning, evolution, and manual inspection commands are
+documented in `docs/lakehouse.md` and `docs/testing/iceberg-integration.md`.

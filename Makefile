@@ -2,7 +2,7 @@ COMPOSE_FILE := infrastructure/docker/docker-compose.yml
 PYTHON := python
 FLINK_JAR_NAME := stock-stream-processing-1.0.0.jar
 
-.PHONY: install up down restart logs ps topics consume run test lint format check flink-build flink-test flink-submit flink-jobs flink-logs flink-integration-test
+.PHONY: install up down restart logs ps topics consume run test lint format check flink-build flink-test flink-submit flink-jobs flink-logs flink-integration-test iceberg-submit iceberg-inspect iceberg-evolve iceberg-logs iceberg-integration-test minio-logs
 
 install:
 	$(PYTHON) -m pip install -r producer/requirements.txt
@@ -73,3 +73,29 @@ flink-test:
 
 flink-integration-test: flink-build
 	./flink/scripts/integration-test.sh
+
+iceberg-submit: flink-build
+	docker exec stock-platform-flink-jobmanager \
+		flink run -d \
+		-c com.portfolio.stockplatform.IcebergLakehouseJob \
+		/opt/flink/usrlib/$(FLINK_JAR_NAME)
+
+iceberg-inspect:
+	docker exec stock-platform-flink-jobmanager \
+		flink run -c com.portfolio.stockplatform.IcebergAdmin \
+		/opt/flink/usrlib/$(FLINK_JAR_NAME) inspect
+
+iceberg-evolve:
+	docker exec stock-platform-flink-jobmanager \
+		flink run -c com.portfolio.stockplatform.IcebergAdmin \
+		/opt/flink/usrlib/$(FLINK_JAR_NAME) evolve
+
+iceberg-logs:
+	docker compose -f $(COMPOSE_FILE) logs -f \
+		flink-jobmanager flink-taskmanager iceberg-rest minio
+
+minio-logs:
+	docker compose -f $(COMPOSE_FILE) logs -f minio
+
+iceberg-integration-test: flink-build
+	./flink/scripts/iceberg-integration-test.sh

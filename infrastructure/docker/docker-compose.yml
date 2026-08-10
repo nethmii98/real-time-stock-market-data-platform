@@ -86,8 +86,66 @@ services:
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
     restart: unless-stopped
 
+  minio:
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    container_name: stock-platform-minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      MINIO_DOMAIN: minio
+    volumes:
+      - minio-data:/data
+    networks:
+      default:
+        aliases:
+          - warehouse.minio
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  minio-init:
+    image: minio/mc:RELEASE.2025-04-16T18-13-26Z
+    container_name: stock-platform-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        mc alias set local http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}"
+        mc mb --ignore-existing local/warehouse
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+    restart: "no"
+
+  iceberg-rest:
+    image: apache/iceberg-rest-fixture:1.10.1
+    container_name: stock-platform-iceberg-rest
+    depends_on:
+      minio-init:
+        condition: service_completed_successfully
+    ports:
+      - "8181:8181"
+    environment:
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      AWS_REGION: ${ICEBERG_S3_REGION:-us-east-1}
+      CATALOG_WAREHOUSE: ${ICEBERG_WAREHOUSE:-s3://warehouse/iceberg}
+      CATALOG_IO__IMPL: org.apache.iceberg.aws.s3.S3FileIO
+      CATALOG_S3_ENDPOINT: http://minio:9000
+      CATALOG_S3_PATH_STYLE_ACCESS: "true"
+    restart: unless-stopped
+
   flink-jobmanager:
-    image: flink:2.2.1-java17
+    image: flink:2.0.1-java17
     container_name: stock-platform-flink-jobmanager
     command: jobmanager
     depends_on:
@@ -97,12 +155,17 @@ services:
         condition: service_completed_successfully
       flink-checkpoint-init:
         condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+      iceberg-rest:
+        condition: service_started
     ports:
       - "8081:8081"
     environment: &flink-environment
       FLINK_PROPERTIES: |
         jobmanager.rpc.address: flink-jobmanager
         parallelism.default: 1
+        taskmanager.numberOfTaskSlots: 2
       FLINK_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       FLINK_INPUT_TOPIC: market.stock.trades.v1
       FLINK_VALID_OUTPUT_TOPIC: market.stock.trades.validated.v1
@@ -118,13 +181,23 @@ services:
       FLINK_DEDUP_TTL_HOURS: 24
       FLINK_RESTART_ATTEMPTS: 3
       FLINK_RESTART_DELAY_SECONDS: 10
+      ICEBERG_INPUT_TOPIC: market.stock.trades.validated.v1
+      ICEBERG_CONSUMER_GROUP: iceberg-lakehouse-writer-v1
+      ICEBERG_CATALOG_NAME: lakehouse
+      ICEBERG_CATALOG_URI: http://iceberg-rest:8181
+      ICEBERG_WAREHOUSE: s3://warehouse/iceberg
+      ICEBERG_S3_ENDPOINT: http://minio:9000
+      ICEBERG_S3_REGION: us-east-1
+      ICEBERG_CHECKPOINT_INTERVAL_MS: 10000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
     volumes:
-      - ../../flink/target:/opt/flink/usrlib:ro
+      - ../../flink/dist:/opt/flink/usrlib:ro
       - flink-checkpoints:/opt/flink/checkpoints
     restart: unless-stopped
 
   flink-taskmanager:
-    image: flink:2.2.1-java17
+    image: flink:2.0.1-java17
     container_name: stock-platform-flink-taskmanager
     command: taskmanager
     depends_on:
@@ -134,12 +207,12 @@ services:
         condition: service_completed_successfully
     environment: *flink-environment
     volumes:
-      - ../../flink/target:/opt/flink/usrlib:ro
+      - ../../flink/dist:/opt/flink/usrlib:ro
       - flink-checkpoints:/opt/flink/checkpoints
     restart: unless-stopped
 
   flink-checkpoint-init:
-    image: flink:2.2.1-java17
+    image: flink:2.0.1-java17
     container_name: stock-platform-flink-checkpoint-init
     user: "0"
     command: ["bash", "-c", "mkdir -p /opt/flink/checkpoints && chown -R flink:flink /opt/flink/checkpoints"]
@@ -149,3 +222,4 @@ services:
 
 volumes:
   flink-checkpoints:
+  minio-data:

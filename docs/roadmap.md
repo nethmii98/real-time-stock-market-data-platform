@@ -14,8 +14,8 @@
 
 - [x] Create Docker Compose environment
 - [x] Start Kafka and supporting services
-- [ ] Start MinIO
-- [ ] Configure networking and persistent volumes
+- [x] Start MinIO
+- [x] Configure networking and persistent volumes
 - [x] Add service health checks
 - [x] Document local startup and shutdown commands
 
@@ -53,13 +53,13 @@
 
 ## Phase 5 — Iceberg Lakehouse
 
-- [ ] Configure the Iceberg catalog
-- [ ] Connect Iceberg to MinIO
-- [ ] Create Bronze tables
-- [ ] Create Silver tables
-- [ ] Define partitioning strategy
-- [ ] Validate schema evolution
-- [ ] Test time-travel queries
+- [x] Configure the Iceberg REST catalog
+- [x] Connect Iceberg to MinIO
+- [x] Create Bronze tables
+- [x] Create Silver tables
+- [x] Define partitioning strategy
+- [x] Validate additive schema evolution
+- [x] Test snapshot time-travel reads
 
 ## Phase 6 — Transformations and Querying
 
