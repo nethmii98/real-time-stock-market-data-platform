@@ -2,8 +2,9 @@
 
 ## 1. Purpose
 
-This document describes the implemented ingestion, Flink processing, and
-Iceberg/MinIO lakehouse slices plus the planned analytics architecture.
+This document describes the implemented ingestion, Flink processing,
+Iceberg/MinIO lakehouse, and Trino/dbt analytics slices plus the remaining
+planned architecture.
 
 The platform is designed to support both historical and live market data,
 event-time stream processing, lakehouse storage, analytical transformations,
@@ -54,7 +55,8 @@ tables are implemented; Gold remains planned.
 
 ### dbt
 
-Builds tested and documented SQL transformations for analytical datasets.
+Builds a stable staging projection and tested Gold analytical tables through
+Trino. It currently produces one-minute stock metrics and per-symbol summaries.
 
 ### Apache Spark
 
@@ -62,7 +64,9 @@ Handles large backfills, compaction, file optimization and maintenance jobs.
 
 ### Trino
 
-Provides distributed SQL access to Iceberg tables.
+Provides SQL read/write access to Iceberg through the REST catalog and native
+MinIO-compatible S3 filesystem. The local single-node coordinator is exposed on
+host port 8082.
 
 ### Apache Superset or Power BI
 
@@ -129,7 +133,10 @@ Alpaca WebSocket
 → Iceberg REST catalog
 → Bronze and Silver Iceberg tables on MinIO
 
-The later dbt → Trino → dashboard segment remains planned.
+→ Trino
+→ dbt staging view and Gold Iceberg tables
+
+The dashboard segment remains planned.
 
 ### Historical and Backfill Flow
 
@@ -140,6 +147,16 @@ Airflow
 → Spark or dbt
 → Silver and Gold tables
 → Trino
+
+### Analytics Flow
+
+`silver.stock_trades` → Trino Iceberg connector →
+`silver_analytics.stg_stock_trades` → dbt →
+`gold.gold_stock_metrics_1m` and `gold.gold_symbol_summary`.
+
+The Gold minute model calculates open and close with `min_by`/`max_by` over
+source timestamps and deterministic event-ID tie-breaking. It also calculates
+trade count, volume, high, low, arithmetic average, and VWAP.
 
 ## 6. Event-Time Processing
 
@@ -194,11 +211,13 @@ failure.
 
 ## 14. Current Limitations
 
-- Gold tables and all downstream analytical services are not implemented.
+- Gold currently contains two batch-refreshed models; incremental models and
+  broader analytical domains remain future refinements.
 - Bronze and Silver currently store the same validated trade columns; richer
   Silver-only cleansing/enrichment is deferred until its rules are defined.
 - The local REST catalog fixture is development infrastructure, not a
   production HA catalog.
+- Trino is a single local coordinator rather than a distributed cluster.
 - Local Flink uses one JobManager and one TaskManager, not HA control plane.
 - Late events beyond the watermark are not yet emitted to a dedicated topic.
 - Local Kafka has replication factor one.

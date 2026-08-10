@@ -63,12 +63,12 @@
 
 ## Phase 6 — Transformations and Querying
 
-- [ ] Connect Trino to Iceberg
-- [ ] Initialize the dbt project
-- [ ] Build Gold-layer models
-- [ ] Add dbt tests
-- [ ] Add source freshness checks
-- [ ] Document analytical models
+- [x] Connect Trino to Iceberg
+- [x] Initialize the dbt project
+- [x] Build Gold-layer models
+- [x] Add dbt tests
+- [x] Add source freshness checks
+- [x] Document analytical models
 
 ## Phase 7 — Spark Maintenance and Backfills
 

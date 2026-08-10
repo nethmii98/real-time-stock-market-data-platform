@@ -2,14 +2,14 @@
 
 A production-style portfolio platform built as verified vertical slices.
 
-Current status: the live ingestion and Flink processing slices are implemented,
-and validated trades are persisted to Bronze and Silver Apache Iceberg tables
-in MinIO through an Iceberg REST catalog. Trino/dbt and later components remain
-planned.
+Current status: live ingestion, Flink processing, and Iceberg Bronze/Silver
+persistence are implemented. Trino exposes the lakehouse to dbt, which builds
+tested Gold minute metrics and symbol summaries. Spark and later components
+remain planned.
 
 ## Current data flow
 
-`Alpaca WebSocket → Python producer → Kafka → Apache Flink → Kafka validated topic → Flink → Iceberg Bronze/Silver on MinIO`
+`Alpaca WebSocket → Python producer → Kafka → Flink → Iceberg Bronze/Silver on MinIO → Trino → dbt Gold`
 
 The broader target architecture is shown below; component status and design
 details are in [docs/architecture.md](docs/architecture.md).
@@ -26,6 +26,8 @@ make flink-build
 make up
 make flink-submit
 make iceberg-submit
+make trino-up
+make dbt-build
 ```
 
 Kafka UI: <http://localhost:8080>; Flink UI: <http://localhost:8081>.
@@ -36,7 +38,8 @@ MinIO API and console are at <http://localhost:9000> and
 Use `make logs`, `make flink-jobs`, and `make flink-logs` to inspect the stack.
 `make flink-integration-test` checks Kafka/Flink processing, while
 `make iceberg-integration-test` verifies persisted rows, snapshots, and
-time-travel reads. Copy `.env.example` to `.env` for local producer
+time-travel reads. `make analytics-integration-test` exercises the complete
+Iceberg → Trino → dbt Gold slice. Copy `.env.example` to `.env` for local producer
 credentials; never commit secrets.
 
 ## Status
@@ -46,8 +49,8 @@ credentials; never commit secrets.
 | Kafka and Python live ingestion | Implemented and tested |
 | Flink Kafka processing slice | Implemented and integration tested |
 | Iceberg REST catalog and MinIO Bronze/Silver | Implemented and integration tested |
-| Trino/dbt, Spark, Airflow | Planned |
-| Prometheus/Grafana and BI | Planned |
+| Trino and dbt Gold analytics | Implemented and integration tested |
+| Spark, Airflow, observability, and BI | Planned |
 
 See [docs/roadmap.md](docs/roadmap.md), [docs/tech-stack.md](docs/tech-stack.md),
 and [flink/README.md](flink/README.md).

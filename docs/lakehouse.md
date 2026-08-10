@@ -51,3 +51,10 @@ docker exec stock-platform-flink-jobmanager flink run \
 
 Additive optional fields preserve existing files. Production schema changes
 must still be coordinated with every writer and reader before deployment.
+
+## Query and transformation layer
+
+Trino registers this warehouse as catalog `lakehouse` and exposes Bronze,
+Silver, and Gold schemas over SQL. dbt reads Silver through Trino and writes
+Gold Iceberg tables back through the same REST catalog. See
+`docs/analytics.md` for models, tests, and commands.
