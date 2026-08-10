@@ -16,7 +16,7 @@
 
         <java.version>17</java.version>
         <flink.version>2.0.1</flink.version>
-        <flink.kafka.version>4.0.1-2.0</flink.kafka.version>
+        <flink.kafka.version>5.0.0-2.2</flink.kafka.version>
         <iceberg.version>1.11.0</iceberg.version>
         <jackson.version>2.18.3</jackson.version>
         <junit.version>5.12.1</junit.version>
