@@ -1,0 +1,27 @@
+groups:
+  - name: stock-platform
+    rules:
+      - alert: PlatformTargetDown
+        expr: up{job!="prometheus"} == 0
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.job }} metrics target is down"
+      - alert: KafkaConsumerLagHigh
+        expr: max(kafka_consumergroup_lag) by (consumergroup, topic) > 1000
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Kafka consumer lag exceeds 1,000 records"
+      - alert: FlinkCheckpointFailures
+        expr: increase(flink_jobmanager_job_numberOfFailedCheckpoints[10m]) > 0
+        labels: {severity: critical}
+        annotations:
+          summary: "A Flink checkpoint failed"
+      - alert: StockDataStale
+        expr: stock_platform_data_freshness_seconds > 900
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Silver stock trades are more than 15 minutes stale"
+

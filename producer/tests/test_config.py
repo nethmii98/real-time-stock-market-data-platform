@@ -28,6 +28,7 @@ def test_loads_and_normalizes_symbols(
 
     assert settings.stock_symbols == ["AAPL", "MSFT", "NVDA"]
     assert settings.alpaca_data_feed == "iex"
+    assert settings.metrics_port == 8000
 
 
 def test_missing_api_key_fails(

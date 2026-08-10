@@ -8,6 +8,8 @@ from typing import Any
 
 from confluent_kafka import KafkaError, KafkaException, Producer
 
+from producer.src.metrics import TRADE_ERRORS, TRADES_PUBLISHED
+
 logger = logging.getLogger(__name__)
 
 
@@ -74,11 +76,14 @@ class TradeEventProducer:
     def _delivery_report(error: KafkaError | None, message: Any) -> None:
         """Log the result of an asynchronous Kafka delivery."""
         if error is not None:
+            TRADE_ERRORS.labels(type="delivery").inc()
             logger.error(
                 "Kafka message delivery failed",
                 extra={"error": str(error)},
             )
             return
+
+        TRADES_PUBLISHED.inc()
 
         logger.debug(
             "Kafka message delivered",

@@ -1,0 +1,22 @@
+{
+  "annotations": {"list": []},
+  "editable": true,
+  "panels": [
+    {"type":"stat","title":"Healthy scrape targets","gridPos":{"h":8,"w":6,"x":0,"y":0},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"sum(up)","refId":"A"}]},
+    {"type":"stat","title":"Maximum Kafka consumer lag","gridPos":{"h":8,"w":6,"x":6,"y":0},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"max(kafka_consumergroup_lag)","refId":"A"}]},
+    {"type":"stat","title":"Data freshness (seconds)","gridPos":{"h":8,"w":6,"x":12,"y":0},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"stock_platform_data_freshness_seconds", "refId":"A"}]},
+    {"type":"stat","title":"Flink failed checkpoints (1h)","gridPos":{"h":8,"w":6,"x":18,"y":0},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"sum(increase(flink_jobmanager_job_numberOfFailedCheckpoints[1h]))", "refId":"A"}]},
+    {"type":"timeseries","title":"Kafka consumer lag by group/topic","gridPos":{"h":9,"w":12,"x":0,"y":8},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"sum(kafka_consumergroup_lag) by (consumergroup, topic)","legendFormat":"{{consumergroup}} / {{topic}}","refId":"A"}]},
+    {"type":"timeseries","title":"Flink records per second","gridPos":{"h":9,"w":12,"x":12,"y":8},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"sum(flink_taskmanager_job_task_operator_numRecordsInPerSecond) by (operator_name)","legendFormat":"{{operator_name}}","refId":"A"}]},
+    {"type":"timeseries","title":"Airflow scheduler activity","gridPos":{"h":9,"w":12,"x":0,"y":17},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"rate(airflow_scheduler_heartbeat[5m])","legendFormat":"heartbeat rate","refId":"A"},{"expr":"airflow_scheduler_dagruns_running","legendFormat":"running DAGs","refId":"B"}]},
+    {"type":"timeseries","title":"Trino running queries","gridPos":{"h":9,"w":12,"x":12,"y":17},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"trino_execution_name_QueryManager_RunningQueries","refId":"A"}]}
+  ],
+  "refresh": "15s",
+  "schemaVersion": 41,
+  "tags": ["stock-platform"],
+  "templating": {"list": []},
+  "time": {"from":"now-1h","to":"now"},
+  "title": "Stock Platform Overview",
+  "uid": "stock-platform-overview",
+  "version": 1
+}

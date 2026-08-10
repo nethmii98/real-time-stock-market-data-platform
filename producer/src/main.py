@@ -14,6 +14,12 @@ from producer.src.alpaca_client import AlpacaTradeStream
 from producer.src.config import Settings, get_settings
 from producer.src.event_mapper import map_trade
 from producer.src.kafka_producer import TradeEventProducer
+from producer.src.metrics import (
+    CONNECTED,
+    TRADE_ERRORS,
+    TRADES_RECEIVED,
+    start_metrics_server,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -31,12 +37,14 @@ def configure_logging(log_level: str) -> None:
 
 def run(settings: Settings) -> None:
     """Run the streaming ingestion application."""
+    start_metrics_server(settings.metrics_port)
     kafka_producer = TradeEventProducer(
         bootstrap_servers=settings.kafka_bootstrap_servers,
         topic=settings.kafka_trades_topic,
     )
 
     async def handle_trade(trade: Any) -> None:
+        TRADES_RECEIVED.inc()
         try:
             event = map_trade(
                 trade,
@@ -52,8 +60,10 @@ def run(settings: Settings) -> None:
                 },
             )
         except (TypeError, ValueError):
+            TRADE_ERRORS.labels(type="validation").inc()
             logger.exception("Rejected invalid Alpaca trade")
         except Exception:
+            TRADE_ERRORS.labels(type="unexpected").inc()
             logger.exception("Unexpected trade processing error")
 
     stream = AlpacaTradeStream(
@@ -85,6 +95,7 @@ def run(settings: Settings) -> None:
     try:
         while not shutdown_requested:
             try:
+                CONNECTED.set(1)
                 stream.run()
 
                 if not shutdown_requested:
@@ -94,6 +105,7 @@ def run(settings: Settings) -> None:
                     )
 
             except Exception:
+                CONNECTED.set(0)
                 if shutdown_requested:
                     break
 
@@ -110,6 +122,7 @@ def run(settings: Settings) -> None:
                 )
 
     finally:
+        CONNECTED.set(0)
         stream.stop()
         kafka_producer.close()
         logger.info("Producer shutdown complete")
