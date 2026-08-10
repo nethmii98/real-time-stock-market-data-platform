@@ -64,6 +64,13 @@ Runs on demand for idempotent historical backfills, Bronze/Silver
 reconciliation, small-file compaction, manifest rewrites, and bounded snapshot
 expiration. Local execution uses one container in Spark local mode.
 
+### Apache Airflow
+
+Coordinates manual historical extraction/backfills, daily Iceberg maintenance,
+and hourly dbt refreshes. The implemented local control plane separates API,
+scheduling, DAG parsing, and Celery task execution, backed by PostgreSQL and
+Redis.
+
 ### Trino
 
 Provides SQL read/write access to Iceberg through the REST catalog and native
@@ -150,9 +157,9 @@ Airflow
 → Silver and Gold tables
 → Trino
 
-The implemented manual slice accepts historical JSONL or Parquet, validates
-the version-1 trade contract, and uses Spark `MERGE` by `event_id` into Bronze
-and Silver. Airflow and direct Alpaca REST extraction remain future work.
+The implemented Airflow slice extracts Alpaca Historical REST trades into the
+version-1 JSONL contract, uses Spark `MERGE` by `event_id` into Bronze and
+Silver, reconciles the layers, and refreshes dbt Gold models.
 
 ### Analytics Flow
 
@@ -224,8 +231,9 @@ failure.
 - The local REST catalog fixture is development infrastructure, not a
   production HA catalog.
 - Trino is a single local coordinator rather than a distributed cluster.
-- Spark runs locally on demand; distributed execution and Airflow scheduling
-  are not yet implemented.
+- Spark runs locally on demand rather than as a distributed cluster.
+- The local Airflow worker mounts the Docker socket; production isolation and
+  external secret management remain future work.
 - Local Flink uses one JobManager and one TaskManager, not HA control plane.
 - Late events beyond the watermark are not yet emitted to a dedicated topic.
 - Local Kafka has replication factor one.

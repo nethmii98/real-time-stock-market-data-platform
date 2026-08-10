@@ -2,7 +2,7 @@ COMPOSE_FILE := infrastructure/docker/docker-compose.yml
 PYTHON := python
 FLINK_JAR_NAME := stock-stream-processing-1.0.0.jar
 
-.PHONY: install up down restart logs ps topics consume run test lint format check flink-build flink-test flink-submit flink-jobs flink-logs flink-integration-test iceberg-submit iceberg-inspect iceberg-evolve iceberg-logs iceberg-integration-test minio-logs trino-up trino-query trino-logs dbt-build dbt-test dbt-debug dbt-source-freshness analytics-integration-test spark-build spark-test spark-backfill spark-reconcile spark-maintain spark-integration-test
+.PHONY: install up down restart logs ps topics consume run test lint format check flink-build flink-test flink-submit flink-jobs flink-logs flink-integration-test iceberg-submit iceberg-inspect iceberg-evolve iceberg-logs iceberg-integration-test minio-logs trino-up trino-query trino-logs dbt-build dbt-test dbt-debug dbt-source-freshness analytics-integration-test spark-build spark-test spark-backfill spark-reconcile spark-maintain spark-integration-test airflow-build airflow-init airflow-up airflow-down airflow-test airflow-dags airflow-logs airflow-integration-test
 
 install:
 	$(PYTHON) -m pip install -r producer/requirements.txt
@@ -146,3 +146,33 @@ spark-maintain: spark-build
 
 spark-integration-test:
 	./spark/scripts/integration-test.sh
+
+airflow-build:
+	docker compose -f $(COMPOSE_FILE) --profile tools --profile orchestration build \
+		spark dbt airflow-init
+
+airflow-init: airflow-build
+	docker compose -f $(COMPOSE_FILE) --profile orchestration up airflow-init
+
+airflow-up: airflow-init
+	docker compose -f $(COMPOSE_FILE) --profile orchestration up -d \
+		airflow-api-server airflow-scheduler airflow-dag-processor airflow-worker
+
+airflow-down:
+	docker compose -f $(COMPOSE_FILE) --profile orchestration stop \
+		airflow-api-server airflow-scheduler airflow-dag-processor airflow-worker \
+		airflow-postgres airflow-redis
+
+airflow-test: airflow-build
+	docker compose -f $(COMPOSE_FILE) --profile orchestration run --rm \
+		--no-deps airflow-worker python -m unittest discover -s /opt/airflow/tests -v
+
+airflow-dags:
+	docker exec stock-platform-airflow-scheduler airflow dags list
+
+airflow-logs:
+	docker compose -f $(COMPOSE_FILE) --profile orchestration logs -f \
+		airflow-api-server airflow-scheduler airflow-dag-processor airflow-worker
+
+airflow-integration-test:
+	./airflow/scripts/integration-test.sh

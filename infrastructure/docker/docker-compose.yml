@@ -1,3 +1,58 @@
+x-airflow-common: &airflow-common
+  build:
+    context: ../../airflow
+  environment: &airflow-common-environment
+    AIRFLOW__CORE__EXECUTOR: CeleryExecutor
+    AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow-postgres/airflow
+    AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql://airflow:airflow@airflow-postgres/airflow
+    AIRFLOW__CELERY__BROKER_URL: redis://:@airflow-redis:6379/0
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:-}
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-api-server:8080/execution/
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:-local-development-jwt-secret}
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+    PYTHONPATH: /opt/airflow/dags:/opt/stock-platform
+    ALPACA_API_KEY: ${ALPACA_API_KEY:-replace-me}
+    ALPACA_SECRET_KEY: ${ALPACA_SECRET_KEY:-replace-me}
+    ALPACA_FEED: ${ALPACA_FEED:-iex}
+    MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+    MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+    SPARK_ICEBERG_CATALOG: ${SPARK_ICEBERG_CATALOG:-lakehouse}
+    SPARK_ICEBERG_CATALOG_URI: ${SPARK_ICEBERG_CATALOG_URI:-http://iceberg-rest:8181}
+    SPARK_ICEBERG_WAREHOUSE: ${SPARK_ICEBERG_WAREHOUSE:-s3://warehouse/iceberg}
+    SPARK_S3_ENDPOINT: ${SPARK_S3_ENDPOINT:-http://minio:9000}
+    SPARK_S3_REGION: ${SPARK_S3_REGION:-us-east-1}
+    SPARK_COMPACTION_TARGET_BYTES: ${SPARK_COMPACTION_TARGET_BYTES:-134217728}
+    SPARK_SNAPSHOT_RETENTION_HOURS: ${SPARK_SNAPSHOT_RETENTION_HOURS:-168}
+    SPARK_SNAPSHOT_RETAIN_LAST: ${SPARK_SNAPSHOT_RETAIN_LAST:-3}
+    SPARK_LOG_LEVEL: ${SPARK_LOG_LEVEL:-WARN}
+    DBT_TRINO_HOST: ${DBT_TRINO_HOST:-trino}
+    DBT_TRINO_PORT: ${DBT_TRINO_PORT:-8080}
+    DBT_TRINO_CATALOG: ${DBT_TRINO_CATALOG:-lakehouse}
+    DBT_TRINO_SCHEMA: ${DBT_TRINO_SCHEMA:-gold}
+    DBT_TRINO_USER: ${DBT_TRINO_USER:-dbt}
+    PLATFORM_DOCKER_NETWORK: ${PLATFORM_DOCKER_NETWORK:-docker_default}
+    AIRFLOW_DATA_VOLUME: ${AIRFLOW_DATA_VOLUME:-docker_airflow-data}
+    SPARK_IMAGE_NAME: ${SPARK_IMAGE_NAME:-docker-spark}
+    DBT_IMAGE_NAME: ${DBT_IMAGE_NAME:-docker-dbt}
+  volumes:
+    - ../../airflow/dags:/opt/airflow/dags:ro
+    - ../../airflow/tests:/opt/airflow/tests:ro
+    - ../..:/opt/stock-platform:ro
+    - airflow-logs:/opt/airflow/logs
+    - airflow-data:/opt/airflow/data
+    - /var/run/docker.sock:/var/run/docker.sock
+  user: "${AIRFLOW_UID:-50000}:0"
+  depends_on: &airflow-common-depends
+    airflow-postgres:
+      condition: service_healthy
+    airflow-redis:
+      condition: service_healthy
+  profiles: ["orchestration"]
+
 services:
   kafka:
     image: apache/kafka:4.3.1
@@ -207,7 +262,107 @@ services:
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
     volumes:
       - ../../spark/fixtures:/opt/spark/fixtures:ro
+      - airflow-data:/opt/airflow/data:ro
     profiles: ["tools"]
+
+  airflow-postgres:
+    image: postgres:16
+    container_name: stock-platform-airflow-postgres
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    profiles: ["orchestration"]
+
+  airflow-redis:
+    image: redis:7.2-bookworm
+    container_name: stock-platform-airflow-redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    profiles: ["orchestration"]
+
+  airflow-init:
+    <<: *airflow-common
+    container_name: stock-platform-airflow-init
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        set -e
+        airflow db migrate
+        if ! airflow users list | grep -q "$${_AIRFLOW_WWW_USER_USERNAME}"; then
+          airflow users create --username "$${_AIRFLOW_WWW_USER_USERNAME}" --password "$${_AIRFLOW_WWW_USER_PASSWORD}" --firstname Local --lastname Admin --role Admin --email admin@example.com
+        fi
+    environment:
+      <<: *airflow-common-environment
+      _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USERNAME:-airflow}
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-airflow}
+    restart: "no"
+
+  airflow-api-server:
+    <<: *airflow-common
+    container_name: stock-platform-airflow-api-server
+    command: api-server
+    ports:
+      - "8083:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    depends_on:
+      <<: *airflow-common-depends
+      airflow-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  airflow-scheduler:
+    <<: *airflow-common
+    container_name: stock-platform-airflow-scheduler
+    command: scheduler
+    depends_on:
+      <<: *airflow-common-depends
+      airflow-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  airflow-dag-processor:
+    <<: *airflow-common
+    container_name: stock-platform-airflow-dag-processor
+    command: dag-processor
+    depends_on:
+      <<: *airflow-common-depends
+      airflow-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  airflow-worker:
+    <<: *airflow-common
+    container_name: stock-platform-airflow-worker
+    command: celery worker
+    environment:
+      <<: *airflow-common-environment
+      DUMB_INIT_SETSID: "0"
+    depends_on:
+      <<: *airflow-common-depends
+      airflow-api-server:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
 
   flink-jobmanager:
     image: flink:2.0.1-java17
@@ -288,3 +443,6 @@ services:
 volumes:
   flink-checkpoints:
   minio-data:
+  airflow-postgres-data:
+  airflow-logs:
+  airflow-data:
