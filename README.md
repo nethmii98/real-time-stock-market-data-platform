@@ -5,13 +5,14 @@ A production-style portfolio platform built as verified vertical slices.
 Current status: live ingestion, Flink processing, Iceberg Bronze/Silver
 persistence, and Trino/dbt Gold analytics are implemented. Spark provides
 idempotent historical backfills, reconciliation, compaction, and Iceberg
-maintenance. Airflow and later components remain planned.
+maintenance. Airflow orchestrates historical ingestion, Spark maintenance,
+reconciliation, and dbt refreshes. Observability and BI remain planned.
 
 ## Current data flow
 
 `Alpaca WebSocket → Python producer → Kafka → Flink → Iceberg Bronze/Silver on MinIO → Trino → dbt Gold`
 
-`Historical files → Spark backfill/reconciliation/maintenance → Iceberg`
+`Alpaca Historical REST → Airflow → Spark backfill/reconciliation → Iceberg → dbt Gold`
 
 The broader target architecture is shown below; component status and design
 details are in [docs/architecture.md](docs/architecture.md).
@@ -32,9 +33,12 @@ make trino-up
 make dbt-build
 make spark-test
 make spark-reconcile
+make airflow-up
+make airflow-test
 ```
 
 Kafka UI: <http://localhost:8080>; Flink UI: <http://localhost:8081>.
+Airflow UI: <http://localhost:8083>.
 MinIO API and console are at <http://localhost:9000> and
 <http://localhost:9001>; the Iceberg REST catalog is at
 <http://localhost:8181>.
@@ -55,7 +59,8 @@ credentials; never commit secrets.
 | Iceberg REST catalog and MinIO Bronze/Silver | Implemented and integration tested |
 | Trino and dbt Gold analytics | Implemented and integration tested |
 | Spark backfills and Iceberg maintenance | Implemented and integration tested |
-| Airflow, observability, and BI | Planned |
+| Airflow orchestration | Implemented and integration tested |
+| Observability and BI | Planned |
 
 See [docs/roadmap.md](docs/roadmap.md), [docs/tech-stack.md](docs/tech-stack.md),
 and [flink/README.md](flink/README.md).

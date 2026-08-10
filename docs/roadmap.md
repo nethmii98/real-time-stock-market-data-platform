@@ -80,11 +80,11 @@
 
 ## Phase 8 — Airflow Orchestration
 
-- [ ] Create historical-ingestion DAG
-- [ ] Create backfill DAG
-- [ ] Create maintenance DAG
-- [ ] Add retries and alerting
-- [ ] Add pipeline-level tests
+- [x] Create historical-ingestion DAG
+- [x] Create backfill DAG
+- [x] Create maintenance DAG
+- [x] Add retries and failure logging
+- [x] Add pipeline-level tests
 
 ## Phase 9 — Monitoring and Dashboards
 

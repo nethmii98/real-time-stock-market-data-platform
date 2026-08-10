@@ -26,7 +26,7 @@ Technologies are selected based on:
 | SQL transformation | dbt Core 1.10.22 + dbt-trino 1.10.2 | Tested analytical models | Implemented |
 | Batch processing | Apache Spark 4.1.3 | Backfills and Iceberg maintenance | Implemented locally |
 | Query engine | Trino 483 | Iceberg SQL and dbt execution | Implemented locally |
-| Orchestration | Apache Airflow | Batch workflow scheduling | Planned |
+| Orchestration | Apache Airflow 3.3.0 | Batch workflow scheduling and retries | Implemented locally |
 | Metrics | Prometheus | Metrics collection | Planned |
 | Monitoring | Grafana | Operational dashboards | Planned |
 | BI | Superset or Power BI | Analytical dashboards | Under evaluation |
@@ -92,6 +92,14 @@ Spark 4.1.3 with Scala 2.13 uses Iceberg's matching 4.1 runtime at version
 reconciliation, data-file compaction, manifest rewrites, and bounded snapshot
 expiration. These table operations remain separate from Flink's
 latency-sensitive streaming jobs.
+
+## Apache Airflow
+
+Airflow 3.3.0 uses CeleryExecutor with PostgreSQL and Redis, plus separate API
+server, scheduler, DAG processor, and worker services. It coordinates Alpaca
+Historical REST extraction, Spark backfills and maintenance, reconciliation,
+and dbt execution. The custom image pins the Standard provider 1.16.0 and
+alpaca-py 0.43.5 rather than installing dependencies at container startup.
 
 ## Alternatives Considered
 
