@@ -6,7 +6,8 @@ Current status: live ingestion, Flink processing, Iceberg Bronze/Silver
 persistence, and Trino/dbt Gold analytics are implemented. Spark provides
 idempotent historical backfills, reconciliation, compaction, and Iceberg
 maintenance. Airflow orchestrates historical ingestion, Spark maintenance,
-reconciliation, and dbt refreshes. Observability and BI remain planned.
+reconciliation, and dbt refreshes. Prometheus and Grafana provide operational
+monitoring. BI remains planned.
 
 ## Current data flow
 
@@ -35,10 +36,13 @@ make spark-test
 make spark-reconcile
 make airflow-up
 make airflow-test
+make observability-up
+make observability-test
 ```
 
 Kafka UI: <http://localhost:8080>; Flink UI: <http://localhost:8081>.
 Airflow UI: <http://localhost:8083>.
+Prometheus and Grafana: <http://localhost:9090> and <http://localhost:3000>.
 MinIO API and console are at <http://localhost:9000> and
 <http://localhost:9001>; the Iceberg REST catalog is at
 <http://localhost:8181>.
@@ -60,7 +64,8 @@ credentials; never commit secrets.
 | Trino and dbt Gold analytics | Implemented and integration tested |
 | Spark backfills and Iceberg maintenance | Implemented and integration tested |
 | Airflow orchestration | Implemented and integration tested |
-| Observability and BI | Planned |
+| Prometheus/Grafana observability | Implemented and integration tested |
+| BI dashboard | Planned |
 
 See [docs/roadmap.md](docs/roadmap.md), [docs/tech-stack.md](docs/tech-stack.md),
 and [flink/README.md](flink/README.md).

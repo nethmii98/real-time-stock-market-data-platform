@@ -88,14 +88,14 @@
 
 ## Phase 9 — Monitoring and Dashboards
 
-- [ ] Export application metrics
-- [ ] Configure Prometheus
-- [ ] Build Grafana operational dashboards
-- [ ] Track Kafka consumer lag
-- [ ] Track processing latency
-- [ ] Track failed and late events
+- [x] Export application metrics
+- [x] Configure Prometheus
+- [x] Build Grafana operational dashboards
+- [x] Track Kafka consumer lag
+- [x] Track processing latency
+- [x] Track failed and invalid events
 - [ ] Build analytical dashboard
-- [ ] Add data-freshness indicators
+- [x] Add data-freshness indicators
 
 ## Phase 10 — Production Readiness
 

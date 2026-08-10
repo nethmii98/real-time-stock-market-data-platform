@@ -27,8 +27,8 @@ Technologies are selected based on:
 | Batch processing | Apache Spark 4.1.3 | Backfills and Iceberg maintenance | Implemented locally |
 | Query engine | Trino 483 | Iceberg SQL and dbt execution | Implemented locally |
 | Orchestration | Apache Airflow 3.3.0 | Batch workflow scheduling and retries | Implemented locally |
-| Metrics | Prometheus | Metrics collection | Planned |
-| Monitoring | Grafana | Operational dashboards | Planned |
+| Metrics | Prometheus 3.5.0 | Metrics collection and alert evaluation | Implemented locally |
+| Monitoring | Grafana 13.0.2 | Provisioned operational dashboards | Implemented locally |
 | BI | Superset or Power BI | Analytical dashboards | Under evaluation |
 | Containers | Docker Compose | Reproducible local development | Implemented through Trino/dbt |
 
@@ -100,6 +100,13 @@ server, scheduler, DAG processor, and worker services. It coordinates Alpaca
 Historical REST extraction, Spark backfills and maintenance, reconciliation,
 and dbt execution. The custom image pins the Standard provider 1.16.0 and
 alpaca-py 0.43.5 rather than installing dependencies at container startup.
+
+## Prometheus and Grafana
+
+Prometheus uses pull-based exporters for Kafka, Flink, Trino, Airflow, the
+producer, and Silver freshness. Grafana is provisioned from version-controlled
+datasource and dashboard definitions. Alert rules are evaluated locally;
+notification routing is not yet configured.
 
 ## Alternatives Considered
 

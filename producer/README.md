@@ -13,3 +13,7 @@ Python ingestion service
         |
         v
 market.stock.trades.v1
+```
+
+The service exposes Prometheus counters and connection status on
+`PRODUCER_METRICS_PORT` (default `8000`).
