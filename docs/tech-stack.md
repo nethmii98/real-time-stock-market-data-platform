@@ -30,7 +30,8 @@ Technologies are selected based on:
 | Metrics | Prometheus 3.5.0 | Metrics collection and alert evaluation | Implemented locally |
 | Monitoring | Grafana 13.0.2 | Provisioned operational dashboards | Implemented locally |
 | BI | Apache Superset 6.1.0 | Trino-backed analytical dashboards | Implemented locally |
-| Containers | Docker Compose | Reproducible local development | Implemented through Trino/dbt |
+| Containers | Docker Compose | Reproducible local development | Implemented for the full local stack |
+| CI | GitHub Actions | Repeatable Python, Java, Compose, shell, and dashboard checks | Implemented |
 
 
 ## Apache Kafka
@@ -114,6 +115,16 @@ Superset 6.1.0 is selected over Power BI for a reproducible, open-source,
 container-native portfolio environment. Its Trino SQLAlchemy connection exposes
 only dbt Gold tables to dashboard consumers. Dashboard metadata persists in a
 dedicated PostgreSQL database and is bootstrapped idempotently through the API.
+
+## Production-readiness Tooling
+
+GitHub Actions mirrors the repository's core Python, Maven, Compose, shell, and
+dashboard-definition checks. Dependabot proposes monthly dependency updates.
+Repository scripts generate ignored local secrets, probe service health, chain
+vertical-slice integration tests, run a controlled Kafka/Flink throughput
+smoke check, and clean up the stack without deleting volumes by default. Exact
+local versions and operational boundaries are recorded in
+[production-readiness.md](production-readiness.md).
 
 ## Alternatives Considered
 
