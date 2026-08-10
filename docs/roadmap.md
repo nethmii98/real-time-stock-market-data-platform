@@ -72,11 +72,11 @@
 
 ## Phase 7 — Spark Maintenance and Backfills
 
-- [ ] Implement historical backfill jobs
-- [ ] Implement small-file compaction
-- [ ] Add Iceberg maintenance tasks
-- [ ] Add data-reconciliation checks
-- [ ] Document rerun and recovery procedures
+- [x] Implement historical backfill jobs
+- [x] Implement small-file compaction
+- [x] Add Iceberg maintenance tasks
+- [x] Add data-reconciliation checks
+- [x] Document rerun and recovery procedures
 
 ## Phase 8 — Airflow Orchestration
 

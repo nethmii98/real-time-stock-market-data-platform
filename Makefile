@@ -2,7 +2,7 @@ COMPOSE_FILE := infrastructure/docker/docker-compose.yml
 PYTHON := python
 FLINK_JAR_NAME := stock-stream-processing-1.0.0.jar
 
-.PHONY: install up down restart logs ps topics consume run test lint format check flink-build flink-test flink-submit flink-jobs flink-logs flink-integration-test iceberg-submit iceberg-inspect iceberg-evolve iceberg-logs iceberg-integration-test minio-logs trino-up trino-query trino-logs dbt-build dbt-test dbt-debug dbt-source-freshness analytics-integration-test
+.PHONY: install up down restart logs ps topics consume run test lint format check flink-build flink-test flink-submit flink-jobs flink-logs flink-integration-test iceberg-submit iceberg-inspect iceberg-evolve iceberg-logs iceberg-integration-test minio-logs trino-up trino-query trino-logs dbt-build dbt-test dbt-debug dbt-source-freshness analytics-integration-test spark-build spark-test spark-backfill spark-reconcile spark-maintain spark-integration-test
 
 install:
 	$(PYTHON) -m pip install -r producer/requirements.txt
@@ -123,3 +123,26 @@ dbt-source-freshness:
 
 analytics-integration-test:
 	./dbt/scripts/integration-test.sh
+
+spark-build:
+	docker compose -f $(COMPOSE_FILE) --profile tools build spark
+
+spark-test: spark-build
+	docker compose -f $(COMPOSE_FILE) --profile tools run --rm spark \
+		/opt/spark/tests/run_tests.py
+
+spark-backfill: spark-build
+	test -n "$(INPUT)"
+	docker compose -f $(COMPOSE_FILE) --profile tools run --rm spark \
+		/opt/spark/jobs/backfill.py --input "$(INPUT)" --format "$(or $(FORMAT),json)"
+
+spark-reconcile: spark-build
+	docker compose -f $(COMPOSE_FILE) --profile tools run --rm spark \
+		/opt/spark/jobs/reconcile.py
+
+spark-maintain: spark-build
+	docker compose -f $(COMPOSE_FILE) --profile tools run --rm spark \
+		/opt/spark/jobs/maintenance.py --table "$(or $(TABLE),silver.stock_trades)"
+
+spark-integration-test:
+	./spark/scripts/integration-test.sh

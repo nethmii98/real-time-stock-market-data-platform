@@ -2,14 +2,16 @@
 
 A production-style portfolio platform built as verified vertical slices.
 
-Current status: live ingestion, Flink processing, and Iceberg Bronze/Silver
-persistence are implemented. Trino exposes the lakehouse to dbt, which builds
-tested Gold minute metrics and symbol summaries. Spark and later components
-remain planned.
+Current status: live ingestion, Flink processing, Iceberg Bronze/Silver
+persistence, and Trino/dbt Gold analytics are implemented. Spark provides
+idempotent historical backfills, reconciliation, compaction, and Iceberg
+maintenance. Airflow and later components remain planned.
 
 ## Current data flow
 
 `Alpaca WebSocket → Python producer → Kafka → Flink → Iceberg Bronze/Silver on MinIO → Trino → dbt Gold`
+
+`Historical files → Spark backfill/reconciliation/maintenance → Iceberg`
 
 The broader target architecture is shown below; component status and design
 details are in [docs/architecture.md](docs/architecture.md).
@@ -28,6 +30,8 @@ make flink-submit
 make iceberg-submit
 make trino-up
 make dbt-build
+make spark-test
+make spark-reconcile
 ```
 
 Kafka UI: <http://localhost:8080>; Flink UI: <http://localhost:8081>.
@@ -50,7 +54,8 @@ credentials; never commit secrets.
 | Flink Kafka processing slice | Implemented and integration tested |
 | Iceberg REST catalog and MinIO Bronze/Silver | Implemented and integration tested |
 | Trino and dbt Gold analytics | Implemented and integration tested |
-| Spark, Airflow, observability, and BI | Planned |
+| Spark backfills and Iceberg maintenance | Implemented and integration tested |
+| Airflow, observability, and BI | Planned |
 
 See [docs/roadmap.md](docs/roadmap.md), [docs/tech-stack.md](docs/tech-stack.md),
 and [flink/README.md](flink/README.md).
