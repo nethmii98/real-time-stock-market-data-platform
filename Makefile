@@ -1,7 +1,8 @@
 COMPOSE_FILE := infrastructure/docker/docker-compose.yml
 PYTHON := python
+FLINK_JAR_NAME := stock-stream-processing-1.0.0.jar
 
-.PHONY: install up down restart logs ps topics consume run test lint format check
+.PHONY: install up down restart logs ps topics consume run test lint format check flink-build flink-test flink-submit flink-jobs flink-logs flink-integration-test
 
 install:
 	$(PYTHON) -m pip install -r producer/requirements.txt
@@ -49,3 +50,26 @@ format:
 	ruff format producer
 
 check: lint test
+
+flink-build:
+	cd flink && mvn clean package
+
+flink-submit: flink-build
+	docker exec stock-platform-flink-jobmanager \
+		flink run \
+		-d \
+		-c com.portfolio.stockplatform.StockStreamingJob \
+		/opt/flink/usrlib/$(FLINK_JAR_NAME)
+
+flink-jobs:
+	docker exec stock-platform-flink-jobmanager flink list
+
+flink-logs:
+	docker compose -f $(COMPOSE_FILE) logs -f \
+		flink-jobmanager flink-taskmanager
+
+flink-test:
+	cd flink && mvn test
+
+flink-integration-test: flink-build
+	./flink/scripts/integration-test.sh

@@ -52,15 +52,25 @@ services:
     entrypoint:
       - /bin/bash
       - -c
-    command: >
-      /opt/kafka/bin/kafka-topics.sh
-      --bootstrap-server kafka:29092
-      --create
-      --if-not-exists
-      --topic market.stock.trades.v1
-      --partitions 3
-      --replication-factor 1
-      --config retention.ms=604800000
+    command:
+      - |
+        set -e
+
+        create_topic() {
+          /opt/kafka/bin/kafka-topics.sh \
+            --bootstrap-server kafka:29092 \
+            --create \
+            --if-not-exists \
+            --topic "$1" \
+            --partitions 3 \
+            --replication-factor 1 \
+            --config retention.ms="$2"
+        }
+
+        create_topic market.stock.trades.v1 604800000
+        create_topic market.stock.trades.validated.v1 604800000
+        create_topic market.stock.trades.invalid.v1 1209600000
+        create_topic market.stock.metrics.1m.v1 2592000000
     restart: "no"
 
   kafka-ui:
@@ -75,3 +85,67 @@ services:
       KAFKA_CLUSTERS_0_NAME: local-stock-platform
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
     restart: unless-stopped
+
+  flink-jobmanager:
+    image: flink:2.2.1-java17
+    container_name: stock-platform-flink-jobmanager
+    command: jobmanager
+    depends_on:
+      kafka:
+        condition: service_healthy
+      topic-init:
+        condition: service_completed_successfully
+      flink-checkpoint-init:
+        condition: service_completed_successfully
+    ports:
+      - "8081:8081"
+    environment: &flink-environment
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: flink-jobmanager
+        parallelism.default: 1
+      FLINK_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      FLINK_INPUT_TOPIC: market.stock.trades.v1
+      FLINK_VALID_OUTPUT_TOPIC: market.stock.trades.validated.v1
+      FLINK_INVALID_OUTPUT_TOPIC: market.stock.trades.invalid.v1
+      FLINK_METRICS_OUTPUT_TOPIC: market.stock.metrics.1m.v1
+      FLINK_CONSUMER_GROUP: stock-trade-processing-v1
+      FLINK_CHECKPOINT_INTERVAL_MS: 10000
+      FLINK_CHECKPOINT_TIMEOUT_MS: 60000
+      FLINK_CHECKPOINT_MIN_PAUSE_MS: 5000
+      FLINK_CHECKPOINT_STORAGE: file:///opt/flink/checkpoints
+      FLINK_WATERMARK_DELAY_SECONDS: 10
+      FLINK_IDLE_PARTITION_SECONDS: 30
+      FLINK_DEDUP_TTL_HOURS: 24
+      FLINK_RESTART_ATTEMPTS: 3
+      FLINK_RESTART_DELAY_SECONDS: 10
+    volumes:
+      - ../../flink/target:/opt/flink/usrlib:ro
+      - flink-checkpoints:/opt/flink/checkpoints
+    restart: unless-stopped
+
+  flink-taskmanager:
+    image: flink:2.2.1-java17
+    container_name: stock-platform-flink-taskmanager
+    command: taskmanager
+    depends_on:
+      flink-jobmanager:
+        condition: service_started
+      flink-checkpoint-init:
+        condition: service_completed_successfully
+    environment: *flink-environment
+    volumes:
+      - ../../flink/target:/opt/flink/usrlib:ro
+      - flink-checkpoints:/opt/flink/checkpoints
+    restart: unless-stopped
+
+  flink-checkpoint-init:
+    image: flink:2.2.1-java17
+    container_name: stock-platform-flink-checkpoint-init
+    user: "0"
+    command: ["bash", "-c", "mkdir -p /opt/flink/checkpoints && chown -R flink:flink /opt/flink/checkpoints"]
+    volumes:
+      - flink-checkpoints:/opt/flink/checkpoints
+    restart: "no"
+
+volumes:
+  flink-checkpoints:
