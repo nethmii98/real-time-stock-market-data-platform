@@ -4,8 +4,8 @@ x-airflow-common: &airflow-common
   environment: &airflow-common-environment
     AIRFLOW__CORE__EXECUTOR: CeleryExecutor
     AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
-    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow-postgres/airflow
-    AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql://airflow:airflow@airflow-postgres/airflow
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DATABASE_PASSWORD:-airflow}@airflow-postgres/airflow
+    AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql://airflow:${AIRFLOW_DATABASE_PASSWORD:-airflow}@airflow-postgres/airflow
     AIRFLOW__CELERY__BROKER_URL: redis://:@airflow-redis:6379/0
     AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:-}
     AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
@@ -21,7 +21,7 @@ x-airflow-common: &airflow-common
     PYTHONPATH: /opt/airflow/dags:/opt/stock-platform
     ALPACA_API_KEY: ${ALPACA_API_KEY:-replace-me}
     ALPACA_SECRET_KEY: ${ALPACA_SECRET_KEY:-replace-me}
-    ALPACA_FEED: ${ALPACA_FEED:-iex}
+    ALPACA_FEED: ${ALPACA_DATA_FEED:-iex}
     MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
     MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
     SPARK_ICEBERG_CATALOG: ${SPARK_ICEBERG_CATALOG:-lakehouse}
@@ -274,7 +274,7 @@ services:
     container_name: stock-platform-airflow-postgres
     environment:
       POSTGRES_USER: airflow
-      POSTGRES_PASSWORD: airflow
+      POSTGRES_PASSWORD: ${AIRFLOW_DATABASE_PASSWORD:-airflow}
       POSTGRES_DB: airflow
     volumes:
       - airflow-postgres-data:/var/lib/postgresql/data
@@ -504,7 +504,7 @@ services:
       - "3000:3000"
     volumes:
       - ../../observability/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ../../observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ../../observability/grafana/dashboards:/etc/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
     depends_on:
       - prometheus

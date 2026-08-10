@@ -2,13 +2,15 @@ COMPOSE_FILE := infrastructure/docker/docker-compose.yml
 PYTHON := python
 FLINK_JAR_NAME := stock-stream-processing-1.0.0.jar
 
-.PHONY: install up down restart logs ps topics consume run test lint format check flink-build flink-test flink-submit flink-jobs flink-logs flink-integration-test iceberg-submit iceberg-inspect iceberg-evolve iceberg-logs iceberg-integration-test minio-logs trino-up trino-query trino-logs dbt-build dbt-test dbt-debug dbt-source-freshness analytics-integration-test spark-build spark-test spark-backfill spark-reconcile spark-maintain spark-integration-test airflow-build airflow-init airflow-up airflow-down airflow-test airflow-dags airflow-logs airflow-integration-test observability-up observability-down observability-logs observability-test superset-build superset-up superset-bootstrap superset-down superset-logs superset-test
+.PHONY: install up down restart logs ps topics consume run test lint format check flink-build flink-test flink-submit flink-jobs flink-logs flink-integration-test iceberg-submit iceberg-inspect iceberg-evolve iceberg-logs iceberg-integration-test minio-logs trino-up trino-query trino-logs dbt-build dbt-test dbt-debug dbt-source-freshness analytics-integration-test spark-build spark-test spark-backfill spark-reconcile spark-maintain spark-integration-test airflow-build airflow-init airflow-up airflow-down airflow-test airflow-dags airflow-logs airflow-integration-test observability-up observability-down observability-logs observability-test superset-build superset-up superset-bootstrap superset-down superset-logs superset-test platform-up env-init health e2e-test performance-smoke cleanup cleanup-volumes ci-local
 
 install:
 	$(PYTHON) -m pip install -r producer/requirements.txt
 
 up:
 	docker compose -f $(COMPOSE_FILE) up -d
+
+platform-up: up airflow-up observability-up superset-up
 
 down:
 	docker compose -f $(COMPOSE_FILE) down
@@ -211,3 +213,28 @@ superset-logs:
 
 superset-test:
 	./superset/scripts/integration-test.sh
+
+env-init:
+	./scripts/generate-local-env.sh
+
+health:
+	./scripts/health-check.sh
+
+e2e-test:
+	./scripts/end-to-end-test.sh
+
+performance-smoke:
+	./scripts/performance-smoke-test.sh
+
+cleanup:
+	./scripts/cleanup.sh
+
+cleanup-volumes:
+	./scripts/cleanup.sh --volumes
+
+ci-local: lint test flink-test
+	python3 -m compileall -q producer airflow observability spark superset
+	docker compose -f $(COMPOSE_FILE) config --quiet
+	find . -path './.git' -prune -o -name '*.sh' -type f -print0 | \
+		xargs -0 -n1 bash -n
+	python3 -m json.tool observability/grafana/dashboards/platform-overview.json >/dev/null

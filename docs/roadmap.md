@@ -99,10 +99,10 @@
 
 ## Phase 10 — Production Readiness
 
-- [ ] Add end-to-end tests
-- [ ] Add CI/CD workflows
-- [ ] Add performance testing
-- [ ] Add failure-recovery testing
-- [ ] Improve secret management
-- [ ] Add deployment documentation
+- [x] Add end-to-end test runner for all implemented vertical slices
+- [x] Add continuous-integration workflow and dependency update checks
+- [x] Add controlled performance smoke testing
+- [x] Add Kafka/Flink failure-recovery testing
+- [x] Improve local secret generation and handling
+- [x] Add local deployment, health, verification, and cleanup documentation
 - [ ] Record project demonstration

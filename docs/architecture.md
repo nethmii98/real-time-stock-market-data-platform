@@ -230,6 +230,18 @@ lag, checkpoint failures, and stale data.
 
 ## 13. Security and Secret Management
 
+`.env.example` contains names and non-sensitive placeholders only. `make
+env-init` creates an ignored, user-readable `.env` and generates independent
+local database passwords plus signing/encryption keys; Alpaca credentials must
+still be supplied by the developer. Compose reads these values at runtime.
+External secret stores and transport encryption remain production deployment
+concerns.
+
+Health probes cover each platform boundary, and a unified end-to-end runner
+chains the independently reproducible vertical-slice tests. Cleanup preserves
+named volumes unless the operator supplies an explicit destructive
+confirmation.
+
 ## 14. Current Limitations
 
 - Gold currently contains two batch-refreshed models; incremental models and
