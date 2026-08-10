@@ -2,7 +2,7 @@ COMPOSE_FILE := infrastructure/docker/docker-compose.yml
 PYTHON := python
 FLINK_JAR_NAME := stock-stream-processing-1.0.0.jar
 
-.PHONY: install up down restart logs ps topics consume run test lint format check flink-build flink-test flink-submit flink-jobs flink-logs flink-integration-test iceberg-submit iceberg-inspect iceberg-evolve iceberg-logs iceberg-integration-test minio-logs
+.PHONY: install up down restart logs ps topics consume run test lint format check flink-build flink-test flink-submit flink-jobs flink-logs flink-integration-test iceberg-submit iceberg-inspect iceberg-evolve iceberg-logs iceberg-integration-test minio-logs trino-up trino-query trino-logs dbt-build dbt-test dbt-debug dbt-source-freshness analytics-integration-test
 
 install:
 	$(PYTHON) -m pip install -r producer/requirements.txt
@@ -99,3 +99,27 @@ minio-logs:
 
 iceberg-integration-test: flink-build
 	./flink/scripts/iceberg-integration-test.sh
+
+trino-up:
+	docker compose -f $(COMPOSE_FILE) up -d trino
+
+trino-query:
+	docker exec stock-platform-trino trino --execute "$(SQL)"
+
+trino-logs:
+	docker compose -f $(COMPOSE_FILE) logs -f trino
+
+dbt-build:
+	docker compose -f $(COMPOSE_FILE) --profile tools run --rm dbt build
+
+dbt-test:
+	docker compose -f $(COMPOSE_FILE) --profile tools run --rm dbt test
+
+dbt-debug:
+	docker compose -f $(COMPOSE_FILE) --profile tools run --rm dbt debug
+
+dbt-source-freshness:
+	docker compose -f $(COMPOSE_FILE) --profile tools run --rm dbt source freshness
+
+analytics-integration-test:
+	./dbt/scripts/integration-test.sh

@@ -144,6 +144,45 @@ services:
       CATALOG_S3_PATH_STYLE_ACCESS: "true"
     restart: unless-stopped
 
+  trino:
+    image: trinodb/trino:483
+    container_name: stock-platform-trino
+    depends_on:
+      iceberg-rest:
+        condition: service_started
+      minio:
+        condition: service_healthy
+    ports:
+      - "8082:8080"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+    volumes:
+      - ../trino/etc/catalog:/etc/trino/catalog:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/v1/info"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+
+  dbt:
+    build:
+      context: ../../dbt
+    container_name: stock-platform-dbt
+    depends_on:
+      trino:
+        condition: service_healthy
+    environment:
+      DBT_PROFILES_DIR: /usr/app
+      DBT_TRINO_HOST: ${DBT_TRINO_HOST:-trino}
+      DBT_TRINO_PORT: ${DBT_TRINO_PORT:-8080}
+      DBT_TRINO_CATALOG: ${DBT_TRINO_CATALOG:-lakehouse}
+      DBT_TRINO_SCHEMA: ${DBT_TRINO_SCHEMA:-gold}
+      DBT_TRINO_USER: ${DBT_TRINO_USER:-dbt}
+    profiles: ["tools"]
+
   flink-jobmanager:
     image: flink:2.0.1-java17
     container_name: stock-platform-flink-jobmanager

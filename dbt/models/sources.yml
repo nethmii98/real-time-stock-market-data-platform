@@ -1,0 +1,31 @@
+version: 2
+
+sources:
+  - name: silver
+    description: Validated and deduplicated stock trades persisted by Flink.
+    database: "{{ target.database }}"
+    schema: silver
+    loaded_at_field: lakehouse_written_at
+    freshness:
+      warn_after: {count: 10, period: minute}
+      error_after: {count: 1, period: hour}
+    tables:
+      - name: stock_trades
+        description: Event-time-oriented Silver Iceberg trade table.
+        columns:
+          - name: event_id
+            data_tests: [not_null, unique]
+          - name: symbol
+            data_tests: [not_null]
+          - name: price
+            data_tests: [not_null]
+          - name: size
+            data_tests: [not_null]
+          - name: source_timestamp
+            data_tests: [not_null]
+          - name: schema_version
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: [1]
+                    quote: false

@@ -1,0 +1,14 @@
+stock_market_analytics:
+  target: dev
+  outputs:
+    dev:
+      type: trino
+      method: none
+      user: "{{ env_var('DBT_TRINO_USER', 'dbt') }}"
+      host: "{{ env_var('DBT_TRINO_HOST', 'trino') }}"
+      port: "{{ env_var('DBT_TRINO_PORT', '8080') | int }}"
+      database: "{{ env_var('DBT_TRINO_CATALOG', 'lakehouse') }}"
+      schema: "{{ env_var('DBT_TRINO_SCHEMA', 'gold') }}"
+      http_scheme: http
+      cert: false
+      threads: 2
