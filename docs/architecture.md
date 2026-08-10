@@ -77,9 +77,12 @@ Provides SQL read/write access to Iceberg through the REST catalog and native
 MinIO-compatible S3 filesystem. The local single-node coordinator is exposed on
 host port 8082.
 
-### Apache Superset or Power BI
+### Apache Superset
 
-Presents analytical datasets through reports and dashboards.
+Provides the implemented `Stock Market Analytics` dashboard over Trino and dbt
+Gold models. Superset metadata persists in PostgreSQL, while the Trino
+connection, datasets, charts, and dashboard layout are provisioned through a
+version-controlled API bootstrap.
 
 ### Apache Airflow
 
@@ -243,8 +246,10 @@ lag, checkpoint failures, and stale data.
 - Late events beyond the watermark are not yet emitted to a dedicated topic.
 - Local Kafka has replication factor one.
 - Alerts have no external notification routing in the local environment.
+- Superset uses example local credentials and a single web service rather than
+  a production cache, async worker, or high-availability deployment.
 
-## 15. Future Architecture Decisions
+## 15. Architecture Decisions
 
-> Decision pending: The final dashboard technology will be selected after
-> evaluating Superset and Power BI during the analytics milestone.
+> Decision: Apache Superset is the local BI layer because it is open-source,
+> container-native, and connects cleanly to the existing Trino SQL boundary.

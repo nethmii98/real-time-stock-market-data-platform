@@ -7,7 +7,7 @@ persistence, and Trino/dbt Gold analytics are implemented. Spark provides
 idempotent historical backfills, reconciliation, compaction, and Iceberg
 maintenance. Airflow orchestrates historical ingestion, Spark maintenance,
 reconciliation, and dbt refreshes. Prometheus and Grafana provide operational
-monitoring. BI remains planned.
+monitoring. Superset provides the implemented BI dashboard over Trino Gold.
 
 ## Current data flow
 
@@ -38,11 +38,14 @@ make airflow-up
 make airflow-test
 make observability-up
 make observability-test
+make superset-up
+make superset-test
 ```
 
 Kafka UI: <http://localhost:8080>; Flink UI: <http://localhost:8081>.
 Airflow UI: <http://localhost:8083>.
 Prometheus and Grafana: <http://localhost:9090> and <http://localhost:3000>.
+Superset: <http://localhost:8088>.
 MinIO API and console are at <http://localhost:9000> and
 <http://localhost:9001>; the Iceberg REST catalog is at
 <http://localhost:8181>.
@@ -65,10 +68,12 @@ credentials; never commit secrets.
 | Spark backfills and Iceberg maintenance | Implemented and integration tested |
 | Airflow orchestration | Implemented and integration tested |
 | Prometheus/Grafana observability | Implemented and integration tested |
-| BI dashboard | Planned |
+| Superset stock analytics dashboard | Implemented and integration tested |
 
 See [docs/roadmap.md](docs/roadmap.md), [docs/tech-stack.md](docs/tech-stack.md),
-and [flink/README.md](flink/README.md).
+and [docs/analytics-dashboard.md](docs/analytics-dashboard.md).
+
+![Stock Market Analytics dashboard](architecture/images/superset-stock-market-dashboard.jpg)
 
 ## License
 
