@@ -60,7 +60,9 @@ Trino. It currently produces one-minute stock metrics and per-symbol summaries.
 
 ### Apache Spark
 
-Handles large backfills, compaction, file optimization and maintenance jobs.
+Runs on demand for idempotent historical backfills, Bronze/Silver
+reconciliation, small-file compaction, manifest rewrites, and bounded snapshot
+expiration. Local execution uses one container in Spark local mode.
 
 ### Trino
 
@@ -148,6 +150,10 @@ Airflow
 → Silver and Gold tables
 → Trino
 
+The implemented manual slice accepts historical JSONL or Parquet, validates
+the version-1 trade contract, and uses Spark `MERGE` by `event_id` into Bronze
+and Silver. Airflow and direct Alpaca REST extraction remain future work.
+
 ### Analytics Flow
 
 `silver.stock_trades` → Trino Iceberg connector →
@@ -218,6 +224,8 @@ failure.
 - The local REST catalog fixture is development infrastructure, not a
   production HA catalog.
 - Trino is a single local coordinator rather than a distributed cluster.
+- Spark runs locally on demand; distributed execution and Airflow scheduling
+  are not yet implemented.
 - Local Flink uses one JobManager and one TaskManager, not HA control plane.
 - Late events beyond the watermark are not yet emitted to a dedicated topic.
 - Local Kafka has replication factor one.

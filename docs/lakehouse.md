@@ -58,3 +58,10 @@ Trino registers this warehouse as catalog `lakehouse` and exposes Bronze,
 Silver, and Gold schemas over SQL. dbt reads Silver through Trino and writes
 Gold Iceberg tables back through the same REST catalog. See
 `docs/analytics.md` for models, tests, and commands.
+
+## Backfills and maintenance
+
+Spark shares the REST catalog and performs idempotent event-ID backfills into
+Bronze/Silver, reconciliation, small-file compaction, manifest rewriting, and
+bounded snapshot expiration. See `docs/spark-maintenance.md` for safeguards and
+rerun procedures.

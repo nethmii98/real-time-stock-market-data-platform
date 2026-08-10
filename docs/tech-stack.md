@@ -24,7 +24,7 @@ Technologies are selected based on:
 | Table format | Apache Iceberg 1.11.0 | Versioned Bronze/Silver tables | Implemented |
 | Catalog | Iceberg REST fixture 1.10.1 | Local table metadata catalog | Implemented |
 | SQL transformation | dbt Core 1.10.22 + dbt-trino 1.10.2 | Tested analytical models | Implemented |
-| Batch processing | Apache Spark | Backfills and maintenance | Planned |
+| Batch processing | Apache Spark 4.1.3 | Backfills and Iceberg maintenance | Implemented locally |
 | Query engine | Trino 483 | Iceberg SQL and dbt execution | Implemented locally |
 | Orchestration | Apache Airflow | Batch workflow scheduling | Planned |
 | Metrics | Prometheus | Metrics collection | Planned |
@@ -84,6 +84,14 @@ dbt supplies dependency-aware SQL transformations, source freshness checks,
 schema tests, singular business-rule tests, and model documentation. Gold
 models are full-refresh Iceberg tables in this milestone; orchestration and
 incremental scheduling remain later work.
+
+## Apache Spark
+
+Spark 4.1.3 with Scala 2.13 uses Iceberg's matching 4.1 runtime at version
+1.11.0. It runs on demand in local mode for historical merges, cross-layer
+reconciliation, data-file compaction, manifest rewrites, and bounded snapshot
+expiration. These table operations remain separate from Flink's
+latency-sensitive streaming jobs.
 
 ## Alternatives Considered
 
