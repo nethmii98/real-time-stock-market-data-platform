@@ -183,6 +183,32 @@ services:
       DBT_TRINO_USER: ${DBT_TRINO_USER:-dbt}
     profiles: ["tools"]
 
+  spark:
+    build:
+      context: ../../spark
+    container_name: stock-platform-spark
+    depends_on:
+      iceberg-rest:
+        condition: service_started
+      minio:
+        condition: service_healthy
+    environment:
+      SPARK_MASTER: local[*]
+      SPARK_ICEBERG_CATALOG: ${SPARK_ICEBERG_CATALOG:-lakehouse}
+      SPARK_ICEBERG_CATALOG_URI: ${SPARK_ICEBERG_CATALOG_URI:-http://iceberg-rest:8181}
+      SPARK_ICEBERG_WAREHOUSE: ${SPARK_ICEBERG_WAREHOUSE:-s3://warehouse/iceberg}
+      SPARK_S3_ENDPOINT: ${SPARK_S3_ENDPOINT:-http://minio:9000}
+      SPARK_S3_REGION: ${SPARK_S3_REGION:-us-east-1}
+      SPARK_COMPACTION_TARGET_BYTES: ${SPARK_COMPACTION_TARGET_BYTES:-134217728}
+      SPARK_SNAPSHOT_RETENTION_HOURS: ${SPARK_SNAPSHOT_RETENTION_HOURS:-168}
+      SPARK_SNAPSHOT_RETAIN_LAST: ${SPARK_SNAPSHOT_RETAIN_LAST:-3}
+      SPARK_LOG_LEVEL: ${SPARK_LOG_LEVEL:-WARN}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+    volumes:
+      - ../../spark/fixtures:/opt/spark/fixtures:ro
+    profiles: ["tools"]
+
   flink-jobmanager:
     image: flink:2.0.1-java17
     container_name: stock-platform-flink-jobmanager

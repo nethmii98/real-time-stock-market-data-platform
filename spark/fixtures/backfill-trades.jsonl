@@ -1,0 +1,1 @@
+{"event_id":"spark-backfill-aapl-20260810","event_type":"trade","symbol":"AAPL","price":225.500000,"size":4.000000,"exchange":"NASDAQ","source_timestamp":"2026-08-09T14:30:00Z","ingested_at":"2026-08-10T09:00:00Z","processed_at":"2026-08-10T09:00:01Z","source":"alpaca-historical","feed":"iex","schema_version":1}
