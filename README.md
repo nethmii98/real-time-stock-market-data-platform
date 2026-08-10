@@ -1,85 +1,52 @@
 # Real-Time Stock Market Data Platform
 
-A production style data engineering platform for ingesting, processing,
-storing, transforming, querying and visualizing stock market data.
+A production-style portfolio platform built as verified vertical slices.
 
-The project uses Alpaca market data, Kafka, Apache Flink, Apache Iceberg,
-MinIO, dbt, Spark, Trino, Airflow, Prometheus, Grafana and BI tools.
+Current status: Alpaca WebSocket → Python producer → Kafka is implemented.
+Milestone 3 adds Flink validation/DLQ routing, event-id deduplication,
+event-time watermarks, one-minute OHLC/volume/average/VWAP metrics, and
+exactly-once keyed Kafka outputs. Iceberg and later analytics components remain
+planned.
 
-> Project status: Phase 1 completed - real-time market data producer and local Kafka infrastructure are operational.
+## Current data flow
 
-## Project Overview
+`Alpaca WebSocket → Python producer → Kafka raw topic → Apache Flink → Kafka validated / invalid / metrics topics`
 
-This project aims to build a production-style stock market data platform.
-
-### Currently implemented
-
-- Real-time market data ingestion from Alpaca
-- Kafka event streaming
-- Docker-based Kafka infrastructure
-- Environment configuration with Pydantic Settings
-- Local development workflow using Make
-
-### Planned
-
-- Apache Flink stream processing
-- Apache Iceberg lakehouse
-- MinIO object storage
-- Apache Spark
-- dbt
-- Trino
-- Airflow
-- Prometheus & Grafana
-- BI dashboards
-
-## Architecture
+The broader target architecture is shown below; component status and design
+details are in [docs/architecture.md](docs/architecture.md).
 
 ![System architecture](architecture/diagrams/system-overview.png)
 
-Detailed documentation is available in
-[docs/architecture.md](docs/architecture.md).
+## Local development
 
-## Implementation Status
+```bash
+make install
+make test
+make flink-test
+make flink-build
+make up
+make flink-submit
+```
+
+Kafka UI: <http://localhost:8080>; Flink UI: <http://localhost:8081>.
+
+Use `make logs`, `make flink-jobs`, and `make flink-logs` to inspect the stack.
+`make flink-integration-test` runs the controlled Kafka/Flink vertical-slice
+check. Copy `.env.example` to `.env` for local producer credentials; never
+commit secrets.
+
+## Status
 
 | Component | Status |
 |---|---|
-| Project architecture | Completed |
-| Local infrastructure | Completed |
-| Kafka | Completed |
-| Alpaca Producer | Completed |
-| Environment Configuration | Completed |
-| Producer Testing | Completed |
-| Historical ingestion | Planned |
-| Real-time ingestion | Planned |
-| Kafka streaming | Planned |
-| Flink processing | Planned |
-| Iceberg lakehouse | Planned |
-| dbt transformations | Planned |
-| Spark maintenance | Planned |
-| Trino querying | Planned |
-| Airflow orchestration | Planned |
-| Monitoring | Planned |
-| Dashboards | Planned |
+| Kafka and Python live ingestion | Implemented and tested |
+| Flink Kafka processing slice | Implemented and integration tested |
+| Iceberg/MinIO, Trino/dbt, Spark, Airflow | Planned |
+| Prometheus/Grafana and BI | Planned |
 
-## Repository Structure
-
-## Getting Started
-
-## Configuration
-
-## Data Flow
-
-## Roadmap
-
-## Testing Strategy
-
-## Documentation
+See [docs/roadmap.md](docs/roadmap.md), [docs/tech-stack.md](docs/tech-stack.md),
+and [flink/README.md](flink/README.md).
 
 ## License
 
-## Getting Started
-
-The project is currently in its architecture and planning phase.
-Local environment setup instructions will be added with the first
-infrastructure milestone.
-
+See [LICENSE](LICENSE).

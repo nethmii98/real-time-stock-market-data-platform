@@ -1,15 +1,41 @@
 topics:
   - name: market.stock.trades.v1
-    description: Normalized real-time stock trade events from Alpaca
+    description: Raw normalized Alpaca trades
     partitions: 3
-    replication_factor:
-      local: 1
-      production: 3
+    replication_factor: 1
     message_key: symbol
     retention_ms: 604800000
     value_format: json
     schema_version: 1
-    producer:
-      - python-alpaca-ingestion
-    planned_consumers:
-      - flink-trade-processor
+    producer: python-alpaca-ingestion
+    consumers: [flink-stock-streaming]
+
+  - name: market.stock.trades.validated.v1
+    description: Validated and deduplicated trades
+    partitions: 3
+    replication_factor: 1
+    message_key: symbol
+    retention_ms: 604800000
+    value_format: json
+    schema_version: 1
+    producer: flink-stock-streaming
+
+  - name: market.stock.trades.invalid.v1
+    description: Malformed or invalid trade events
+    partitions: 3
+    replication_factor: 1
+    message_key: symbol-or-unknown
+    retention_ms: 1209600000
+    value_format: json
+    schema_version: 1
+    producer: flink-stock-streaming
+
+  - name: market.stock.metrics.1m.v1
+    description: One-minute stock market metrics
+    partitions: 3
+    replication_factor: 1
+    message_key: symbol
+    retention_ms: 2592000000
+    value_format: json
+    schema_version: 1
+    producer: flink-stock-streaming

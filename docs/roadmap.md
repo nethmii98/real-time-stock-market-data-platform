@@ -16,8 +16,8 @@
 - [x] Start Kafka and supporting services
 - [ ] Start MinIO
 - [ ] Configure networking and persistent volumes
-- [ ] Add service health checks
-- [ ] Document local startup and shutdown commands
+- [x] Add service health checks
+- [x] Document local startup and shutdown commands
 
 ## Phase 2 — Historical Data Ingestion
 
@@ -31,25 +31,25 @@
 
 ## Phase 3 — Real-Time Ingestion
 
-- [ ] Connect to the Alpaca WebSocket API
-- [ ] Define the canonical market-event schema
-- [ ] Publish raw events to Kafka
-- [ ] Add structured logging
+- [x] Connect to the Alpaca WebSocket API
+- [x] Define the canonical market-event schema
+- [x] Publish raw events to Kafka
+- [x] Add structured logging
 - [ ] Add producer metrics
-- [ ] Implement reconnection handling
-- [ ] Test event delivery
+- [x] Implement reconnection handling
+- [x] Test event delivery
 
 ## Phase 4 — Flink Stream Processing
 
-- [ ] Consume Kafka raw topics
-- [ ] Validate event schemas
-- [ ] Deduplicate events
-- [ ] Assign event-time timestamps
-- [ ] Configure watermarks
-- [ ] Implement processing windows
+- [x] Consume Kafka raw topics
+- [x] Validate event schemas
+- [x] Deduplicate events
+- [x] Assign event-time timestamps
+- [x] Configure watermarks
+- [x] Implement processing windows
 - [ ] Handle late events
-- [ ] Route invalid events to a dead-letter topic
-- [ ] Add Flink tests and metrics
+- [x] Route invalid events to a dead-letter topic
+- [x] Add Flink tests and metrics
 
 ## Phase 5 — Iceberg Lakehouse
 
