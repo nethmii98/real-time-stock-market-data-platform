@@ -511,6 +511,88 @@ services:
     restart: unless-stopped
     profiles: ["observability"]
 
+  superset-postgres:
+    image: postgres:16
+    container_name: stock-platform-superset-postgres
+    environment:
+      POSTGRES_USER: superset
+      POSTGRES_PASSWORD: ${SUPERSET_DATABASE_PASSWORD:-superset}
+      POSTGRES_DB: superset
+    volumes:
+      - superset-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "superset"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    profiles: ["analytics-dashboard"]
+
+  superset-init:
+    build:
+      context: ../../superset
+    container_name: stock-platform-superset-init
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        set -e
+        superset db upgrade
+        if ! superset fab list-users | grep -q "$${SUPERSET_ADMIN_USERNAME}"; then
+          superset fab create-admin --username "$${SUPERSET_ADMIN_USERNAME}" --password "$${SUPERSET_ADMIN_PASSWORD}" --firstname Local --lastname Admin --role Admin --email admin@example.com
+        fi
+        superset init
+    environment: &superset-environment
+      SUPERSET_CONFIG_PATH: /app/pythonpath/superset_config.py
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:-local-development-superset-secret-key-change-me}
+      SUPERSET_DATABASE_URI: postgresql+psycopg2://superset:${SUPERSET_DATABASE_PASSWORD:-superset}@superset-postgres:5432/superset
+      SUPERSET_ADMIN_USERNAME: ${SUPERSET_ADMIN_USERNAME:-admin}
+      SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:-admin}
+    depends_on:
+      superset-postgres:
+        condition: service_healthy
+    restart: "no"
+    profiles: ["analytics-dashboard"]
+
+  superset:
+    build:
+      context: ../../superset
+    container_name: stock-platform-superset
+    command: ["gunicorn", "--bind", "0.0.0.0:8088", "--workers", "2", "--timeout", "120", "superset.app:create_app()"]
+    environment: *superset-environment
+    ports:
+      - "8088:8088"
+    depends_on:
+      superset-init:
+        condition: service_completed_successfully
+      trino:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8088/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+    profiles: ["analytics-dashboard"]
+
+  superset-bootstrap:
+    build:
+      context: ../../superset
+    container_name: stock-platform-superset-bootstrap
+    entrypoint: ["python", "/app/bootstrap-dashboard.py"]
+    environment:
+      SUPERSET_URL: http://superset:8088
+      SUPERSET_ADMIN_USERNAME: ${SUPERSET_ADMIN_USERNAME:-admin}
+      SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:-admin}
+    volumes:
+      - ../../superset/scripts/bootstrap-dashboard.py:/app/bootstrap-dashboard.py:ro
+    depends_on:
+      superset:
+        condition: service_healthy
+    restart: "no"
+    profiles: ["analytics-dashboard"]
+
 volumes:
   flink-checkpoints:
   minio-data:
@@ -519,3 +601,4 @@ volumes:
   airflow-data:
   prometheus-data:
   grafana-data:
+  superset-postgres-data:

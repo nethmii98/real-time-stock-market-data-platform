@@ -2,7 +2,7 @@ COMPOSE_FILE := infrastructure/docker/docker-compose.yml
 PYTHON := python
 FLINK_JAR_NAME := stock-stream-processing-1.0.0.jar
 
-.PHONY: install up down restart logs ps topics consume run test lint format check flink-build flink-test flink-submit flink-jobs flink-logs flink-integration-test iceberg-submit iceberg-inspect iceberg-evolve iceberg-logs iceberg-integration-test minio-logs trino-up trino-query trino-logs dbt-build dbt-test dbt-debug dbt-source-freshness analytics-integration-test spark-build spark-test spark-backfill spark-reconcile spark-maintain spark-integration-test airflow-build airflow-init airflow-up airflow-down airflow-test airflow-dags airflow-logs airflow-integration-test observability-up observability-down observability-logs observability-test
+.PHONY: install up down restart logs ps topics consume run test lint format check flink-build flink-test flink-submit flink-jobs flink-logs flink-integration-test iceberg-submit iceberg-inspect iceberg-evolve iceberg-logs iceberg-integration-test minio-logs trino-up trino-query trino-logs dbt-build dbt-test dbt-debug dbt-source-freshness analytics-integration-test spark-build spark-test spark-backfill spark-reconcile spark-maintain spark-integration-test airflow-build airflow-init airflow-up airflow-down airflow-test airflow-dags airflow-logs airflow-integration-test observability-up observability-down observability-logs observability-test superset-build superset-up superset-bootstrap superset-down superset-logs superset-test
 
 install:
 	$(PYTHON) -m pip install -r producer/requirements.txt
@@ -191,3 +191,23 @@ observability-logs:
 
 observability-test:
 	./observability/scripts/integration-test.sh
+
+superset-build:
+	docker compose -f $(COMPOSE_FILE) --profile analytics-dashboard build \
+		superset-init superset superset-bootstrap
+
+superset-up: superset-build
+	docker compose -f $(COMPOSE_FILE) --profile analytics-dashboard up -d superset
+
+superset-bootstrap:
+	docker compose -f $(COMPOSE_FILE) --profile analytics-dashboard run --rm superset-bootstrap
+
+superset-down:
+	docker compose -f $(COMPOSE_FILE) --profile analytics-dashboard stop \
+		superset superset-postgres
+
+superset-logs:
+	docker compose -f $(COMPOSE_FILE) --profile analytics-dashboard logs -f superset
+
+superset-test:
+	./superset/scripts/integration-test.sh
