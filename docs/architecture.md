@@ -2,8 +2,8 @@
 
 ## 1. Purpose
 
-This document describes the implemented ingestion and Flink slice and the
-planned lakehouse and analytics architecture.
+This document describes the implemented ingestion, Flink processing, and
+Iceberg/MinIO lakehouse slices plus the planned analytics architecture.
 
 The platform is designed to support both historical and live market data,
 event-time stream processing, lakehouse storage, analytical transformations,
@@ -43,12 +43,14 @@ Acts as the durable event-streaming layer between ingestion and processing.
 ### Apache Flink
 
 Performs schema validation, deduplication, event-time processing,
-watermarking, and windowed calculations. It is implemented through Kafka
-outputs; Iceberg persistence is not implemented yet.
+watermarking, windowed calculations, and streaming writes of validated trades
+to Iceberg.
 
 ### Apache Iceberg on MinIO
 
-Stores versioned analytical datasets in the Bronze, Silver and Gold layers.
+MinIO provides persistent S3-compatible object storage. An Iceberg REST catalog
+tracks namespaces, table metadata, and snapshots. Bronze and Silver trade
+tables are implemented; Gold remains planned.
 
 ### dbt
 
@@ -123,8 +125,11 @@ Alpaca WebSocket
 → Kafka
 → Flink
 → validated, invalid, and one-minute metric Kafka topics
+→ Flink lakehouse writer
+→ Iceberg REST catalog
+→ Bronze and Silver Iceberg tables on MinIO
 
-The later Iceberg → dbt → Trino → dashboard segment remains planned.
+The later dbt → Trino → dashboard segment remains planned.
 
 ### Historical and Backfill Flow
 
@@ -163,6 +168,14 @@ safely parsed symbol or the stable `unknown` fallback.
 
 ## 10. Table and Partition Strategy
 
+Both implemented tables use Iceberg format version 2 and Parquet data files.
+`bronze.stock_trades` is partitioned by ingestion day to preserve an
+ingestion-oriented record. `silver.stock_trades` is partitioned by source-event
+day and a 16-bucket symbol transform to support common time/symbol access
+patterns without creating one partition per symbol. Both currently contain the
+validated trade schema and a `lakehouse_written_at` audit timestamp. See
+`docs/lakehouse.md` for the field-level layout.
+
 ## 11. Failure Recovery and Replay
 
 Exactly-once checkpoints run every 10 seconds with a 60-second timeout, a
@@ -170,6 +183,10 @@ five-second minimum pause, and one concurrent checkpoint. Kafka sinks use
 transactions, while checkpoint state is stored on a named Docker volume shared
 by JobManager and TaskManager. The fixed-delay restart strategy attempts three
 restarts at ten-second intervals. See `docs/testing/flink-failure-recovery.md`.
+The separate Iceberg writer also checkpoints every 10 seconds. Iceberg commits
+data files on successful Flink checkpoints, producing atomic table snapshots;
+the Kafka consumer offsets and pending files are restored together after a
+failure.
 
 ## 12. Observability
 
@@ -177,7 +194,11 @@ restarts at ten-second intervals. See `docs/testing/flink-failure-recovery.md`.
 
 ## 14. Current Limitations
 
-- Iceberg/MinIO and all downstream analytical services are not implemented.
+- Gold tables and all downstream analytical services are not implemented.
+- Bronze and Silver currently store the same validated trade columns; richer
+  Silver-only cleansing/enrichment is deferred until its rules are defined.
+- The local REST catalog fixture is development infrastructure, not a
+  production HA catalog.
 - Local Flink uses one JobManager and one TaskManager, not HA control plane.
 - Late events beyond the watermark are not yet emitted to a dedicated topic.
 - Local Kafka has replication factor one.

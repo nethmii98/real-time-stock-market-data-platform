@@ -19,9 +19,10 @@ Technologies are selected based on:
 | Data source | Alpaca API | Historical and live market data | Live implemented; REST planned |
 | Ingestion | Python | API connections and event publishing | Implemented |
 | Event streaming | Apache Kafka 4.3.1 | Durable event transport and replay | Implemented |
-| Stream processing | Apache Flink 2.2.1 / Java 17 | Event-time transformations | Milestone implementation |
-| Object storage | MinIO | S3-compatible local storage | Planned |
-| Table format | Apache Iceberg | Analytical tables and metadata | Planned |
+| Stream processing | Apache Flink 2.0.1 / Java 17 | Event-time transformations and lakehouse writes | Implemented |
+| Object storage | MinIO RELEASE.2025-04-22 | S3-compatible local storage | Implemented |
+| Table format | Apache Iceberg 1.11.0 | Versioned Bronze/Silver tables | Implemented |
+| Catalog | Iceberg REST fixture 1.10.1 | Local table metadata catalog | Implemented |
 | SQL transformation | dbt | Tested analytical models | Planned |
 | Batch processing | Apache Spark | Backfills and maintenance | Planned |
 | Query engine | Trino | Distributed SQL queries | Planned |
@@ -29,7 +30,7 @@ Technologies are selected based on:
 | Metrics | Prometheus | Metrics collection | Planned |
 | Monitoring | Grafana | Operational dashboards | Planned |
 | BI | Superset or Power BI | Analytical dashboards | Under evaluation |
-| Containers | Docker Compose | Reproducible local development | Implemented for Kafka/Flink |
+| Containers | Docker Compose | Reproducible local development | Implemented through Iceberg/MinIO |
 
 
 ## Apache Kafka
@@ -58,8 +59,19 @@ Current responsibilities:
 - keyed exactly-once Kafka outputs
 
 Java 17 is used for strong Flink API compatibility and typed stateful operators.
-The Kafka connector is `5.0.0-2.2`, matched to Flink 2.2.1. Streaming writes to
-Iceberg remain planned for the next milestone.
+Flink is pinned to 2.0.1 with Kafka connector `4.0.1-2.0` because Iceberg 1.11.0
+publishes a Flink 2.0 runtime but no Flink 2.2 runtime. This compatible version
+set supports the validated Kafka slice and checkpoint-coordinated Iceberg
+writes.
+
+## Apache Iceberg and MinIO
+
+Iceberg supplies schemas, hidden partition transforms, atomic snapshots,
+schema evolution, and time-travel semantics without coupling storage to one
+query engine. The local REST catalog separates catalog operations from Flink,
+and MinIO persists table metadata, manifests, and Parquet files in the
+`warehouse` bucket. Trino and Spark will reuse these open tables in later
+milestones.
 
 ## Alternatives Considered
 
