@@ -6,7 +6,6 @@ import pytest
 
 from producer.src.event_mapper import generate_event_id, map_trade
 
-
 SAMPLE_TRADE = {
     "symbol": "AAPL",
     "price": 184.52,

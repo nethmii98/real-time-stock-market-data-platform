@@ -8,7 +8,6 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any
 
-
 REQUIRED_EVENT_FIELDS = {
     "event_id",
     "event_type",
