@@ -1,0 +1,20 @@
+name: stock_market_analytics
+version: 1.0.0
+config-version: 2
+
+profile: stock_market_analytics
+
+model-paths: ["models"]
+test-paths: ["tests"]
+clean-targets: ["target", "dbt_packages", "logs"]
+
+models:
+  stock_market_analytics:
+    staging:
+      +materialized: view
+      +schema: silver_analytics
+    gold:
+      +materialized: table
+      +schema: gold
+      +properties:
+        format: "'PARQUET'"

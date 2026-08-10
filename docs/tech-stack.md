@@ -23,14 +23,14 @@ Technologies are selected based on:
 | Object storage | MinIO RELEASE.2025-04-22 | S3-compatible local storage | Implemented |
 | Table format | Apache Iceberg 1.11.0 | Versioned Bronze/Silver tables | Implemented |
 | Catalog | Iceberg REST fixture 1.10.1 | Local table metadata catalog | Implemented |
-| SQL transformation | dbt | Tested analytical models | Planned |
+| SQL transformation | dbt Core 1.10.22 + dbt-trino 1.10.2 | Tested analytical models | Implemented |
 | Batch processing | Apache Spark | Backfills and maintenance | Planned |
-| Query engine | Trino | Distributed SQL queries | Planned |
+| Query engine | Trino 483 | Iceberg SQL and dbt execution | Implemented locally |
 | Orchestration | Apache Airflow | Batch workflow scheduling | Planned |
 | Metrics | Prometheus | Metrics collection | Planned |
 | Monitoring | Grafana | Operational dashboards | Planned |
 | BI | Superset or Power BI | Analytical dashboards | Under evaluation |
-| Containers | Docker Compose | Reproducible local development | Implemented through Iceberg/MinIO |
+| Containers | Docker Compose | Reproducible local development | Implemented through Trino/dbt |
 
 
 ## Apache Kafka
@@ -72,6 +72,18 @@ query engine. The local REST catalog separates catalog operations from Flink,
 and MinIO persists table metadata, manifests, and Parquet files in the
 `warehouse` bucket. Trino and Spark will reuse these open tables in later
 milestones.
+
+## Trino and dbt
+
+Trino 483 uses the Iceberg REST catalog and its native S3 filesystem to read
+and write MinIO-backed format-version-2 tables. It is the SQL boundary for
+analytics clients, preventing dbt from depending directly on storage details.
+
+dbt Core 1.10.22 and dbt-trino 1.10.2 are pinned in a dedicated container.
+dbt supplies dependency-aware SQL transformations, source freshness checks,
+schema tests, singular business-rule tests, and model documentation. Gold
+models are full-refresh Iceberg tables in this milestone; orchestration and
+incremental scheduling remain later work.
 
 ## Alternatives Considered
 

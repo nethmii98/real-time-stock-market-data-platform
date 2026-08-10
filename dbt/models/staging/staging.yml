@@ -1,0 +1,12 @@
+version: 2
+
+models:
+  - name: stg_stock_trades
+    description: Stable analytical projection of validated Silver trades.
+    columns:
+      - name: event_id
+        data_tests: [not_null, unique]
+      - name: symbol
+        data_tests: [not_null]
+      - name: source_timestamp
+        data_tests: [not_null]

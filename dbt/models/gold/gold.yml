@@ -1,0 +1,23 @@
+version: 2
+
+models:
+  - name: gold_stock_metrics_1m
+    description: One-minute event-time OHLCV and VWAP metrics by stock symbol.
+    columns:
+      - name: symbol
+        data_tests: [not_null]
+      - name: window_start
+        data_tests: [not_null]
+      - name: trade_count
+        data_tests: [not_null]
+      - name: total_volume
+        data_tests: [not_null]
+  - name: gold_symbol_summary
+    description: Per-symbol lifetime summary over the current Silver history.
+    columns:
+      - name: symbol
+        data_tests: [not_null, unique]
+      - name: trade_count
+        data_tests: [not_null]
+      - name: total_volume
+        data_tests: [not_null]
