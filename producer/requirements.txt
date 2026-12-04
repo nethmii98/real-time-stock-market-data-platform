@@ -2,7 +2,7 @@ alpaca-py==0.43.5
 confluent-kafka==2.15.0
 pydantic==2.13.4
 pydantic-settings==2.14.2
-prometheus-client==0.22.1
+prometheus-client==0.26.0
 python-dotenv==1.2.2
 pytest==9.1.1
 pytest-cov==7.1.0
